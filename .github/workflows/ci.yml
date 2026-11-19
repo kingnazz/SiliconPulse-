@@ -62,12 +62,14 @@ jobs:
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: SiliconPulse-app
           path: build/SiliconPulse.zip
       - name: Upload profile & screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: profile
           path: |
             profile/
@@ -104,6 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: screenshots
           path: |
             shots/
@@ -222,6 +225,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 7
           name: real-runner-${{ matrix.runner }}
           path: |
             real-shots/
