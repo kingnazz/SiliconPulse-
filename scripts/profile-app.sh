@@ -28,15 +28,17 @@ echo "Launched SiliconPulse (pid $PID)"
 } > "$OUT/ps.log" &
 PS_LOGGER=$!
 
-# Call-tree samples of the app itself, taken while the dashboard is visible and while it is hidden.
-# Phase timing comes from ProfileRunner: overview 6–36 s, processes ≈ 68–88 s, window closed ≈ 110–150 s.
+# Call-tree samples of the app itself, taken while the dashboard is visible, minimized and hidden.
+# Phase timing comes from ProfileRunner. Full run: overview 6–36 s, processes ≈ 68–88 s, minimized ≈ 108–128 s,
+# window closed ≈ 136–176 s. SILICONPULSE_SAMPLE_PLAN ("name:seconds ...") overrides it for other scenarios.
 take_sample() {
   local at="$1" name="$2"
   while [ "$(( $(date +%s) - START ))" -lt "$at" ]; do kill -0 "$PID" 2>/dev/null || return; sleep 1; done
   sample "$PID" 8 -file "$OUT/sample-$name.txt" > /dev/null 2>&1 || true
 }
+PLAN="${SILICONPULSE_SAMPLE_PLAN:-overview:14 processes:74 minimized:114 hidden:146}"
 START=$(date +%s)
-( take_sample 14 overview; take_sample 74 processes; take_sample 118 hidden ) &
+( for step in $PLAN; do take_sample "${step#*:}" "${step%%:*}"; done ) &
 SAMPLER=$!
 
 # The scripted run takes about three and a half minutes plus any soak; stop it if it hangs.
