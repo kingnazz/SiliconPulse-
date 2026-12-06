@@ -189,6 +189,7 @@ struct DiagnosticsView: View {
             StatRow(label: "Sampling loops running", value: "\(d.activeLoops)", valueColor: d.activeLoops == 1 ? .primary : Theme.critical)
             StatRow(label: "Schedule", value: "system \(Format.fixed(d.schedule.system, 1)) s · processes \(Format.fixed(d.schedule.processes, 1)) s · AI \(Format.fixed(d.schedule.aiDiscovery, 0)) s")
             StatRow(label: "Samples", value: "\(d.systemSamples) system · \(d.processSamples) process · \(d.aiRefreshes) AI")
+            StatRow(label: "Work skipped", value: "\(d.gpuClientScansSkipped) GPU scans · \(d.aiBlindProbesSkipped) port probes · \(d.aiRefreshesSkippedBusy) overlapping AI")
             StatRow(label: "Last AI detection", value: Format.fixed(d.lastAIRefreshDuration * 1000, 0) + " ms")
             StatRow(label: "History points held", value: "\(d.historyPoints)")
             if !d.timings.isEmpty {

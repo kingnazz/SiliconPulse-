@@ -45,8 +45,16 @@ public struct RingBuffer<Element>: Sequence {
         return storage[(head + index) % storage.count]
     }
 
-    /// Elements oldest first.
-    public var elements: [Element] { Array(self) }
+    /// Elements oldest first: two contiguous copies instead of one boxed iterator step per element
+    /// (charts read every series' points on each redraw).
+    public var elements: [Element] {
+        guard head > 0 else { return Array(storage) }
+        var result: [Element] = []
+        result.reserveCapacity(storage.count)
+        result.append(contentsOf: storage[head...])
+        result.append(contentsOf: storage[..<head])
+        return result
+    }
 
     public func makeIterator() -> AnyIterator<Element> {
         var position = 0
