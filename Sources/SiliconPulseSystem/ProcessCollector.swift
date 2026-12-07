@@ -37,7 +37,6 @@ final class ProcessCollector {
     private var previous: [ProcessIdentity: Counters] = [:]
     private var userNames: [uid_t: String] = [:]
     private var argumentCache: [ProcessIdentity: ProcArgsParser.Result] = [:]
-    private var argumentBuffer: [UInt8] = []
     private let timebase: mach_timebase_info_data_t
     private let myUID = getuid()
     private let isRoot = geteuid() == 0
@@ -190,14 +189,19 @@ final class ProcessCollector {
     // MARK: On-demand detail (inspector and AI candidates only)
 
     /// Launch arguments and environment via `KERN_PROCARGS2`. Cached for the life of the process.
+    ///
+    /// The `kern.argmax`-sized buffer (1 MB on current macOS) is allocated per lookup rather than kept: lookups only
+    /// happen for new AI candidates and the inspected process, so holding it would be a permanent megabyte of footprint.
     func arguments(for identity: ProcessIdentity) -> ProcArgsParser.Result? {
         if let cached = argumentCache[identity] { return cached }
         let max = Sysctl.int("kern.argmax") ?? 262_144
-        if argumentBuffer.count < max { argumentBuffer = [UInt8](repeating: 0, count: max) }
+        var buffer = [UInt8](repeating: 0, count: max)
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, identity.pid]
-        var size = argumentBuffer.count
-        let status = argumentBuffer.withUnsafeMutableBytes { sysctl(&mib, u_int(mib.count), $0.baseAddress, &size, nil, 0) }
-        guard status == 0, size > 0, let parsed = ProcArgsParser.parse(Array(argumentBuffer[0..<size])) else { return nil }
+        var size = buffer.count
+        let status = buffer.withUnsafeMutableBytes { sysctl(&mib, u_int(mib.count), $0.baseAddress, &size, nil, 0) }
+        guard status == 0, size > 0, size <= buffer.count else { return nil }
+        buffer.removeLast(buffer.count - size)
+        guard let parsed = ProcArgsParser.parse(buffer) else { return nil }
         argumentCache[identity] = parsed
         return parsed
     }

@@ -17,6 +17,8 @@ final class ProfileRunner {
         var averageCPUPercent: Double
         var footprintStartMB: Double
         var footprintEndMB: Double
+        /// Resident set size at the end of the phase (includes shared framework pages, unlike the footprint).
+        var residentEndMB: Double
         var systemSamples: Int
         var processSamples: Int
         var aiRefreshes: Int
@@ -62,7 +64,45 @@ final class ProfileRunner {
         Task { await run() }
     }
 
+    /// `SILICONPULSE_PROFILE_SCENARIO=idle` profiles a machine with no AI runners: dashboard, minimized and
+    /// menu-bar-only phases only. The default (`full`) drives every screen.
+    private var scenario: String { ProcessInfo.processInfo.environment["SILICONPULSE_PROFILE_SCENARIO"] ?? "full" }
+
+    private var soakMinutes: Int { Int(ProcessInfo.processInfo.environment["SILICONPULSE_SOAK_MINUTES"] ?? "") ?? 0 }
+
     private func run() async {
+        if scenario == "idle" { await runIdle() } else { await runFull() }
+        writeReport()
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        NSApp.terminate(nil)
+    }
+
+    /// Idle machine: what SiliconPulse costs while it sits in the menu bar and nothing interesting happens.
+    private func runIdle() async {
+        engine.section = .overview
+        await wait(6)
+        await measure("Idle · window visible · Overview", seconds: 30)
+
+        minimizeMainWindow()
+        await wait(3)
+        await measure("Idle · window minimized", seconds: 30)
+
+        AppWindows.mainWindow?.deminiaturize(nil)
+        await wait(2)
+        closeMainWindow()
+        await wait(4)
+        let minutes = max(1, soakMinutes)
+        let first = phases.count
+        for minute in 1...minutes { await measure("Idle · menu bar only · minute \(minute)", seconds: 60) }
+        let hidden = Array(phases[first...])
+        if hidden.count >= 3 {
+            let growth = hidden[hidden.count - 1].footprintEndMB - hidden[1].footprintStartMB
+            if growth > 8 { problems.append("Footprint grew \(Format.fixed(growth, 1)) MB while idle in the menu bar") }
+        }
+        if engine.latestDiagnostics.activeLoops != 1 { problems.append("Expected 1 sampling loop, found \(engine.latestDiagnostics.activeLoops)") }
+    }
+
+    private func runFull() async {
         engine.section = .overview
         await wait(6)
         await measure("Window visible · Overview (1 s sampling)", seconds: 30)
@@ -85,6 +125,13 @@ final class ProfileRunner {
         await measure("Window visible · AI Models", seconds: 15)
 
         renderPopover()
+
+        // Minimized: the dashboard is not visible, so it must cost what the menu bar costs.
+        minimizeMainWindow()
+        await wait(3)
+        await measure("Window minimized", seconds: 20)
+        AppWindows.mainWindow?.deminiaturize(nil)
+        await wait(2)
 
         engine.section = .overview
         closeMainWindow()
@@ -111,7 +158,6 @@ final class ProfileRunner {
 
         // Optional soak (SILICONPULSE_SOAK_MINUTES): minutes with the dashboard visible, then minutes with the
         // window closed. Memory must plateau: a steady climb would mean something is unbounded.
-        let soakMinutes = Int(ProcessInfo.processInfo.environment["SILICONPULSE_SOAK_MINUTES"] ?? "") ?? 0
         if soakMinutes > 0 {
             let firstSoakPhase = phases.count
             for minute in 1...soakMinutes { await measure("Soak · window visible · minute \(minute)", seconds: 60) }
@@ -127,10 +173,6 @@ final class ProfileRunner {
             }
             if engine.latestDiagnostics.activeLoops != 1 { problems.append("Loop count changed during soak") }
         }
-
-        writeReport()
-        try? await Task.sleep(nanoseconds: 500_000_000)
-        NSApp.terminate(nil)
     }
 
     // MARK: Measurement
@@ -139,11 +181,14 @@ final class ProfileRunner {
         var time: Date
         var cpu: Double
         var footprint: Double
+        var resident: Double
         var diagnostics: EngineDiagnostics
     }
 
     private func mark() -> Mark {
-        Mark(time: Date(), cpu: Self.ownCPUSeconds(), footprint: Self.ownFootprintMB(), diagnostics: engine.latestDiagnostics)
+        let memory = Self.ownMemoryMB()
+        return Mark(time: Date(), cpu: Self.ownCPUSeconds(), footprint: memory.footprint, resident: memory.resident,
+                    diagnostics: engine.latestDiagnostics)
     }
 
     private func measure(_ name: String, seconds: Double) async {
@@ -157,7 +202,7 @@ final class ProfileRunner {
         let wall = end.time.timeIntervalSince(start.time)
         let cpu = end.cpu - start.cpu
         phases.append(Phase(name: name, seconds: wall, cpuSeconds: cpu, averageCPUPercent: wall > 0 ? cpu / wall * 100 : 0,
-                            footprintStartMB: start.footprint, footprintEndMB: end.footprint,
+                            footprintStartMB: start.footprint, footprintEndMB: end.footprint, residentEndMB: end.resident,
                             systemSamples: end.diagnostics.systemSamples - start.diagnostics.systemSamples,
                             processSamples: end.diagnostics.processSamples - start.diagnostics.processSamples,
                             aiRefreshes: end.diagnostics.aiRefreshes - start.diagnostics.aiRefreshes,
@@ -177,7 +222,8 @@ final class ProfileRunner {
         return seconds(usage.ru_utime) + seconds(usage.ru_stime)
     }
 
-    static func ownFootprintMB() -> Double {
+    /// Physical footprint (what Activity Monitor's Memory column and `footprint` report) and resident size.
+    static func ownMemoryMB() -> (footprint: Double, resident: Double) {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) { pointer in
@@ -185,14 +231,18 @@ final class ProfileRunner {
                 task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
-        guard result == KERN_SUCCESS else { return 0 }
-        return Double(info.phys_footprint) / 1_048_576
+        guard result == KERN_SUCCESS else { return (0, 0) }
+        return (Double(info.phys_footprint) / 1_048_576, Double(info.resident_size) / 1_048_576)
     }
 
     // MARK: Windows & screenshots
 
     private func closeMainWindow() {
         AppWindows.mainWindow?.close()
+    }
+
+    private func minimizeMainWindow() {
+        AppWindows.mainWindow?.miniaturize(nil)
     }
 
     /// Captures the app's own main window (no screen-recording permission needed for own windows).
@@ -265,11 +315,11 @@ final class ProfileRunner {
             "GPU utilization reported: \(r.gpuReported) · per-process GPU accounting: \(r.perProcessGPUSupported.map(String.init) ?? "unknown")",
             "Processes: \(r.processCount) (\(r.restrictedProcessCount) restricted)",
             "",
-            "| Phase | Duration | CPU time | Avg CPU | Footprint start → end | System samples | Process samples | AI refreshes | Loops |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "| Phase | Duration | CPU time | Avg CPU | Footprint start → end | RSS end | System samples | Process samples | AI refreshes | Loops |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for p in r.phases {
-            lines.append("| \(p.name) | \(Format.fixed(p.seconds, 0)) s | \(Format.fixed(p.cpuSeconds, 2)) s | \(Format.fixed(p.averageCPUPercent, 2))% | \(Format.fixed(p.footprintStartMB, 1)) → \(Format.fixed(p.footprintEndMB, 1)) MB | \(p.systemSamples) | \(p.processSamples) | \(p.aiRefreshes) | \(p.activeLoopsAtEnd) running / \(p.loopStartsAtEnd) started |")
+            lines.append("| \(p.name) | \(Format.fixed(p.seconds, 0)) s | \(Format.fixed(p.cpuSeconds, 2)) s | \(Format.fixed(p.averageCPUPercent, 2))% | \(Format.fixed(p.footprintStartMB, 1)) → \(Format.fixed(p.footprintEndMB, 1)) MB | \(Format.fixed(p.residentEndMB, 1)) MB | \(p.systemSamples) | \(p.processSamples) | \(p.aiRefreshes) | \(p.activeLoopsAtEnd) running / \(p.loopStartsAtEnd) started |")
         }
         lines += ["", "| Collector | Runs | Avg thread CPU | Last wall time |", "|---|---|---|---|"]
         for c in r.collectors {

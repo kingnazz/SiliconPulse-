@@ -34,6 +34,15 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(Array(ring), Array(996..<1_003))
     }
 
+    func testRingBufferElementsMatchIterationAtEveryHeadPosition() {
+        var ring = RingBuffer<Int>(capacity: 5)
+        for i in 0..<23 {
+            ring.append(i)
+            XCTAssertEqual(ring.elements, Array(ring), "after \(i + 1) appends")
+            XCTAssertEqual(ring.elements, Array(max(0, i - 4)...i))
+        }
+    }
+
     func testHistoryBucketsAverageAndMax() {
         var series = HistorySeries()
         let start = Date(timeIntervalSinceReferenceDate: 1_000_000)

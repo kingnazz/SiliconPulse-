@@ -59,6 +59,17 @@ jobs:
           SILICONPULSE_EXPECT_AI: "1"
           SILICONPULSE_SOAK_MINUTES: "4"
         run: scripts/profile-app.sh build/SiliconPulse.app profile
+      - name: Idle profile (no AI runners)
+        # The same build on a machine with nothing to detect: what SiliconPulse costs while it idles in the menu bar.
+        env:
+          SILICONPULSE_PROFILE_SCENARIO: idle
+          SILICONPULSE_SOAK_MINUTES: "4"
+          SILICONPULSE_SAMPLE_PLAN: "overview:14 minimized:52 hidden:150"
+        run: |
+          pkill -f mock-runners.py || true
+          pkill -f omlx.cli || true
+          sleep 2
+          scripts/profile-app.sh build/SiliconPulse.app profile-idle
       - name: Upload app
         uses: actions/upload-artifact@v4
         with:
@@ -73,6 +84,7 @@ jobs:
           name: profile
           path: |
             profile/
+            profile-idle/
             build.log
             test.log
 

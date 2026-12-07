@@ -106,18 +106,69 @@ final class QualityAndFormattingTests: XCTestCase {
         let ai = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: true, section: .ai), base: .oneSecond)
         XCTAssertEqual(ai.aiDiscovery, 2)
         let history = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: true, section: .history), base: .oneSecond)
-        XCTAssertEqual(history.processes, 5, "history needs no process table")
+        XCTAssertEqual(history.processes, 15, "history needs no process table")
+        XCTAssertEqual(history.aiDiscovery, 15, "AI never runs faster than the process tier")
+        let memory = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: true, section: .memory), base: .oneSecond)
+        XCTAssertEqual(memory.processes, 2, "screens with per-process figures keep the 2 s table")
+        XCTAssertEqual(memory.aiDiscovery, 10, "the AI tier only runs fast on screens that show AI detail")
     }
 
     func testScheduleWhenHidden() {
         let s = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: false), base: .halfSecond)
-        XCTAssertEqual(s.system, 2)
-        XCTAssertEqual(s.processes, 5)
-        XCTAssertEqual(s.aiDiscovery, 10)
+        XCTAssertEqual(s.system, 5, "menu bar values refresh every 5 s")
+        XCTAssertEqual(s.processes, 15, "background process enumeration every 15 s")
+        XCTAssertEqual(s.aiDiscovery, 30, "idle AI discovery every 30 s")
+        XCTAssertEqual(s.slow, 60)
         let quiet = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: false, menuBarShowsLiveValues: false), base: .oneSecond)
-        XCTAssertEqual(quiet.system, 5)
+        XCTAssertEqual(quiet.system, 10)
+        let slowBase = SamplingPolicy.schedule(for: MonitoringDemand(), base: .fiveSeconds)
+        XCTAssertEqual(slowBase.system, 5)
         let popover = SamplingPolicy.schedule(for: MonitoringDemand(popoverVisible: true), base: .oneSecond)
         XCTAssertEqual(popover.system, 1)
+        XCTAssertEqual(popover.processes, 2)
+    }
+
+    func testHiddenScheduleFollowsAIActivity() {
+        func hidden(_ activity: AIActivityDemand) -> SamplingSchedule {
+            SamplingPolicy.schedule(for: MonitoringDemand(aiActivity: activity), base: .oneSecond)
+        }
+        XCTAssertEqual(hidden(.none).processes, 15)
+        XCTAssertEqual(hidden(.none).aiDiscovery, 30)
+        XCTAssertEqual(hidden(.loaded).processes, 15)
+        XCTAssertEqual(hidden(.loaded).aiDiscovery, 15, "a loaded model is checked often enough to notice generation starting")
+        XCTAssertEqual(hidden(.generating).processes, 10)
+        XCTAssertEqual(hidden(.generating).aiDiscovery, 10, "live tokens/sec in the menu bar")
+        XCTAssertEqual(hidden(.generating).system, hidden(.none).system, "AI activity does not change the system tier")
+        XCTAssertLessThan(AIActivityDemand.none, .generating)
+        // Visible screens are already fast: AI activity changes nothing there.
+        let visible = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: true, aiActivity: .generating), base: .oneSecond)
+        XCTAssertEqual(visible, SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: true), base: .oneSecond))
+    }
+
+    func testDisplaysAsleepSlowsEverything() {
+        let asleep = SamplingPolicy.schedule(for: MonitoringDemand(displaysAsleep: true), base: .oneSecond)
+        XCTAssertEqual(asleep.system, 15)
+        XCTAssertEqual(asleep.processes, 30)
+        XCTAssertEqual(asleep.aiDiscovery, 60)
+        XCTAssertEqual(asleep.slow, 120)
+        // A window that still reports itself visible cannot be seen while every display sleeps.
+        let staleVisible = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: true, popoverVisible: true, displaysAsleep: true),
+                                                   base: .oneSecond)
+        XCTAssertEqual(staleVisible, asleep)
+        let generating = SamplingPolicy.schedule(for: MonitoringDemand(aiActivity: .generating, displaysAsleep: true), base: .oneSecond)
+        XCTAssertEqual(generating.aiDiscovery, 20, "AI work is still followed, at half the menu-bar rate")
+    }
+
+    func testHiddenScheduleIsWithinBackgroundTargets() {
+        // Background targets: menu bar 5–10 s, process enumeration 15–30 s (10 s while generating), idle AI 30–60 s.
+        for base in SamplingInterval.allCases {
+            for live in [true, false] {
+                let idle = SamplingPolicy.schedule(for: MonitoringDemand(menuBarShowsLiveValues: live), base: base)
+                XCTAssertTrue((5...10).contains(idle.system), "system \(idle.system) for base \(base.rawValue)")
+                XCTAssertTrue((15...30).contains(idle.processes))
+                XCTAssertTrue((30...60).contains(idle.aiDiscovery))
+            }
+        }
     }
 
     func testLowPowerModeDoublesIntervals() {
@@ -131,9 +182,15 @@ final class QualityAndFormattingTests: XCTestCase {
         for base in SamplingInterval.allCases {
             for section in AppSection.allCases {
                 for visible in [true, false] {
-                    let s = SamplingPolicy.schedule(for: MonitoringDemand(dashboardVisible: visible, section: section), base: base)
-                    XCTAssertGreaterThanOrEqual(s.aiDiscovery, s.processes)
-                    XCTAssertGreaterThanOrEqual(s.system, 0.5)
+                    for activity in [AIActivityDemand.none, .loaded, .generating] {
+                        for asleep in [false, true] {
+                            let demand = MonitoringDemand(dashboardVisible: visible, section: section, aiActivity: activity,
+                                                          displaysAsleep: asleep)
+                            let s = SamplingPolicy.schedule(for: demand, base: base)
+                            XCTAssertGreaterThanOrEqual(s.aiDiscovery, s.processes)
+                            XCTAssertGreaterThanOrEqual(s.system, 0.5)
+                        }
+                    }
                 }
             }
         }

@@ -63,11 +63,19 @@ public actor SystemSampler {
         return lastPower
     }
 
-    /// Process tier: process table plus per-process GPU time.
-    public func sampleProcesses(apps: [Int32: RunningAppInfo]) -> [ProcessSample] {
+    /// Process tier: process table plus, when `includeGPUClients`, per-process GPU time.
+    ///
+    /// Skipping the GPU client scan forgets the previous GPU totals, so the first share after it resumes is not an
+    /// average over the whole gap: per-process GPU reads "—" for one sample, then live values.
+    public func sampleProcesses(apps: [Int32: RunningAppInfo], includeGPUClients: Bool = true) -> [ProcessSample] {
         let now = Clock.uptimeNanoseconds()
-        let gpuTotals = measure("GPU clients") { gpu.perProcessGPUTime() }
-        let shares = gpuTotals.map { gpuTracker.update(totals: $0, now: now) } ?? [:]
+        var shares: [Int32: Double] = [:]
+        if includeGPUClients {
+            let gpuTotals = measure("GPU clients") { gpu.perProcessGPUTime() }
+            shares = gpuTotals.map { gpuTracker.update(totals: $0, now: now) } ?? [:]
+        } else {
+            gpuTracker = GPUTimeTracker()
+        }
         let result = measure("Processes") { processes.sample(now: now, apps: apps, gpuShares: shares) }
         lastProcesses = result
         return result

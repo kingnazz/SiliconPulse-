@@ -90,6 +90,40 @@ public struct ThroughputTracker: Sendable {
     }
 }
 
+/// Paces "blind" probing: asking the runners' default ports when no runner process is visible, which finds runners
+/// that run as another user or in a container. Each probe that finds nothing doubles the wait before the next one
+/// (60 s, 120 s, then every 240 s); finding a runner that is only reachable through its API keeps it probed on every
+/// refresh. Runners with a visible process are never affected: they are found from the process list.
+public struct BlindProbeBackoff: Equatable, Sendable {
+    public static let firstRetry: TimeInterval = 60
+    public static let maximumRetry: TimeInterval = 240
+
+    public private(set) var retryInterval: TimeInterval = 0
+    private var lastProbe: Date?
+
+    public init() {}
+
+    public func allows(at now: Date) -> Bool {
+        guard retryInterval > 0, let lastProbe else { return true }
+        let elapsed = now.timeIntervalSince(lastProbe)
+        return elapsed < 0 || elapsed >= retryInterval  // a clock that went backwards must not stall probing
+    }
+
+    public mutating func record(foundAPIOnlyRunner: Bool, at now: Date) {
+        lastProbe = now
+        if foundAPIOnlyRunner {
+            retryInterval = 0
+        } else {
+            retryInterval = retryInterval == 0 ? Self.firstRetry : min(retryInterval * 2, Self.maximumRetry)
+        }
+    }
+
+    public mutating func reset() {
+        retryInterval = 0
+        lastProbe = nil
+    }
+}
+
 public struct AIMonitorResult: Sendable {
     public var workloads: [AIWorkload]
     public var statuses: [AIProviderStatus]
@@ -97,6 +131,8 @@ public struct AIMonitorResult: Sendable {
     public var timelines: [String: HistorySeries]
     public var timestamp: Date
     public var duration: TimeInterval
+    /// Default-port probing was due but skipped because recent probes found nothing (see `BlindProbeBackoff`).
+    public var blindProbeSkipped = false
 
     public static let empty = AIMonitorResult(workloads: [], statuses: [], timelines: [:], timestamp: .distantPast, duration: 0)
 
@@ -134,6 +170,7 @@ public actor AIMonitor {
     private var lastSeen: [String: Date] = [:]
     private var ollamaExpiry: [String: Date] = [:]
     private var lastActivity: [String: Date] = [:]
+    private var blindProbes = BlindProbeBackoff()
 
     /// GPU time share of a runner's processes above which it is considered busy.
     public static let gpuBusyThreshold = 0.10
@@ -149,8 +186,9 @@ public actor AIMonitor {
     public func refresh(candidates: [AIProcessInfo], samples: [ProcessSample], probeDefaultPorts: Bool = true,
                         customEndpoints: [URL] = [], now: Date = Date()) async -> AIMonitorResult {
         let started = Date()
+        let blind = probeDefaultPorts && blindProbes.allows(at: now)
         let context = AIDetectionContext(candidates: candidates, samples: samples, http: http,
-                                         probeDefaultPorts: probeDefaultPorts, customEndpoints: customEndpoints)
+                                         probeDefaultPorts: blind, customEndpoints: customEndpoints)
 
         // Specialised providers match disjoint process names, so they can run concurrently.
         let specialised: [AIProviderResult] = await withTaskGroup(of: (Int, AIProviderResult).self) { group in
@@ -195,10 +233,20 @@ public actor AIMonitor {
         throughput.forget(except: Set(lastSeen.keys))
         ollamaExpiry = ollamaExpiry.filter { key, _ in lastSeen.keys.contains { key.hasPrefix($0) } }
 
+        if blind {
+            blindProbes.record(foundAPIOnlyRunner: workloads.contains { $0.processPIDs.isEmpty && $0.primaryPIDs.isEmpty }, at: now)
+        }
+
         let statuses = specialised.map(\.status) + [genericResult.status]
         return AIMonitorResult(workloads: workloads, statuses: statuses, timelines: timelines, timestamp: now,
-                               duration: Date().timeIntervalSince(started))
+                               duration: Date().timeIntervalSince(started), blindProbeSkipped: probeDefaultPorts && !blind)
     }
+
+    /// The next refresh probes default ports again whatever earlier probes found (the user asked to re-detect).
+    public func resetBlindProbing() { blindProbes.reset() }
+
+    /// Current blind-probe pacing, for diagnostics and tests.
+    public var blindProbeState: BlindProbeBackoff { blindProbes }
 
     static func displayOrder(_ a: AIWorkload, _ b: AIWorkload) -> Bool {
         func rank(_ w: AIWorkload) -> Int {

@@ -25,6 +25,82 @@ final class AIProviderTests: XCTestCase {
         XCTAssertTrue(http.requested.isEmpty, "no requests when probing is off and nothing is running")
     }
 
+    // MARK: Blind default-port probing
+
+    func testBlindProbingBacksOffWhenNothingAnswers() async {
+        let http = MockHTTPClient()  // every port closed
+        let monitor = monitor(http)
+        let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        let first = await monitor.refresh(candidates: [], samples: [], now: t0)
+        XCTAssertFalse(first.blindProbeSkipped)
+        let probesPerPass = http.requested.count
+        XCTAssertGreaterThan(probesPerPass, 0, "the first pass asks every default port")
+
+        // Within the first retry interval nothing is asked again.
+        let second = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(30))
+        XCTAssertTrue(second.blindProbeSkipped)
+        XCTAssertEqual(http.requested.count, probesPerPass)
+
+        // After 60 s it probes again, then waits 120 s, then caps at 240 s.
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(60))
+        XCTAssertEqual(http.requested.count, 2 * probesPerPass)
+        let retry = await monitor.blindProbeState.retryInterval
+        XCTAssertEqual(retry, 120)
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(60 + 120))
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(60 + 120 + 240))
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(60 + 120 + 240 + 240))
+        let capped = await monitor.blindProbeState.retryInterval
+        XCTAssertEqual(capped, BlindProbeBackoff.maximumRetry)
+        XCTAssertEqual(http.requested.count, 5 * probesPerPass)
+    }
+
+    func testBlindProbingFindsLateRunnerAndKeepsFollowingIt() async {
+        let http = MockHTTPClient()
+        let monitor = monitor(http)
+        let t0 = Date(timeIntervalSinceReferenceDate: 2_000_000)
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0)
+        // A runner in a container starts answering on the default port.
+        http.set("127.0.0.1:11434/api/ps", .json(Fixtures.ollamaPSOneModel))
+        let skipped = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(10))
+        XCTAssertTrue(skipped.workloads.isEmpty, "backed off: not asked yet")
+        let found = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(61))
+        XCTAssertEqual(found.workloads.first?.runner, .ollama)
+        // An API-only runner is then followed on every refresh.
+        let next = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(65))
+        XCTAssertFalse(next.blindProbeSkipped)
+        XCTAssertEqual(next.workloads.first?.runner, .ollama)
+    }
+
+    func testRefreshNowResetsBlindProbing() async {
+        let http = MockHTTPClient()
+        let monitor = monitor(http)
+        let t0 = Date(timeIntervalSinceReferenceDate: 3_000_000)
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0)
+        await monitor.resetBlindProbing()
+        let again = await monitor.refresh(candidates: [], samples: [], now: t0.addingTimeInterval(1))
+        XCTAssertFalse(again.blindProbeSkipped)
+    }
+
+    func testRunnerWithVisibleProcessIsNotAffectedByBlindBackoff() async throws {
+        let http = MockHTTPClient()
+        let monitor = monitor(http)
+        let t0 = Date(timeIntervalSinceReferenceDate: 4_000_000)
+        _ = await monitor.refresh(candidates: [], samples: [], now: t0)  // nothing anywhere: backs off
+        http.set("127.0.0.1:11434/api/ps", .json(Fixtures.ollamaPSOneModel))
+        let serve = AIProcessInfo.make(pid: 700, name: "ollama", path: "/opt/homebrew/bin/ollama", args: ["ollama", "serve"])
+        let result = await monitor.refresh(candidates: [serve], samples: samples([serve]), now: t0.addingTimeInterval(5))
+        let w = try XCTUnwrap(result.workloads.first)
+        XCTAssertEqual(w.state, .modelLoaded, "a runner process is queried at once, backoff or not")
+    }
+
+    func testBlindProbeBackoffToleratesClockGoingBackwards() {
+        var backoff = BlindProbeBackoff()
+        let t0 = Date(timeIntervalSinceReferenceDate: 5_000_000)
+        backoff.record(foundAPIOnlyRunner: false, at: t0)
+        XCTAssertFalse(backoff.allows(at: t0.addingTimeInterval(10)))
+        XCTAssertTrue(backoff.allows(at: t0.addingTimeInterval(-10)))
+    }
+
     // MARK: Ollama
 
     func testOllamaRunningNoModelLoaded() async throws {

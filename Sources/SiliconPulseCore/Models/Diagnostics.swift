@@ -77,6 +77,16 @@ public struct EngineDiagnostics: Equatable, Sendable {
     public var selfCPUPercent: Double?
     public var selfFootprint: UInt64?
     public var historyPoints: Int = 0
+    /// Work avoided by the adaptive schedule: per-process GPU scans skipped while nothing showed or needed them,
+    /// and default-port AI probes skipped while recent probes found nothing.
+    public var gpuClientScansSkipped: Int = 0
+    public var aiBlindProbesSkipped: Int = 0
+    /// Inspector socket/file scans paused because the dashboard was not visible.
+    public var inspectorPauses: Int = 0
+    /// System wakes seen (each one triggers a fresh sample of every tier).
+    public var wakes: Int = 0
+    public var aiActivity: AIActivityDemand = .none
+    public var displaysAsleep = false
 
     public init() {}
 }

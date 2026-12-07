@@ -53,6 +53,18 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     var needsProcesses: Bool { self == .processes || self == .overview || self == .ai || self == .memory || self == .compute || self == .diskNetwork }
 }
 
+/// How much local AI work there is to follow. Decides how often process and AI tiers run while nothing is on screen.
+public enum AIActivityDemand: Int, Comparable, Sendable {
+    /// No runner detected.
+    case none
+    /// A runner is up (model loaded, or server running) but not generating.
+    case loaded
+    /// A runner is generating: the menu bar shows its model and tokens/sec.
+    case generating
+
+    public static func < (lhs: AIActivityDemand, rhs: AIActivityDemand) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
 /// What the UI currently needs. The engine derives its schedule from this.
 public struct MonitoringDemand: Equatable, Sendable {
     public var dashboardVisible: Bool
@@ -60,14 +72,20 @@ public struct MonitoringDemand: Equatable, Sendable {
     public var section: AppSection
     public var menuBarShowsLiveValues: Bool
     public var lowPowerMode: Bool
+    public var aiActivity: AIActivityDemand
+    /// Every display is asleep: nothing SiliconPulse draws can be seen, only history is being kept.
+    public var displaysAsleep: Bool
 
     public init(dashboardVisible: Bool = false, popoverVisible: Bool = false, section: AppSection = .overview,
-                menuBarShowsLiveValues: Bool = true, lowPowerMode: Bool = false) {
+                menuBarShowsLiveValues: Bool = true, lowPowerMode: Bool = false, aiActivity: AIActivityDemand = .none,
+                displaysAsleep: Bool = false) {
         self.dashboardVisible = dashboardVisible
         self.popoverVisible = popoverVisible
         self.section = section
         self.menuBarShowsLiveValues = menuBarShowsLiveValues
         self.lowPowerMode = lowPowerMode
+        self.aiActivity = aiActivity
+        self.displaysAsleep = displaysAsleep
     }
 }
 
@@ -89,26 +107,61 @@ public struct SamplingSchedule: Equatable, Sendable {
 }
 
 /// Adaptive cadence: fast when someone is looking, slow when SiliconPulse only feeds the menu bar.
+///
+/// | State | System | Processes | AI | Power |
+/// |---|---|---|---|---|
+/// | Dashboard visible | base (1 s default) | 2 s on screens with process figures, else 15 s | 2 s on AI, 5 s on Overview, else 10 s | 10 s |
+/// | Popover open | base | 2 s | 5 s | 10 s |
+/// | Menu bar only, no AI runner | 5 s (10 s without live values) | 15 s | 30 s | 60 s |
+/// | Menu bar only, runner up but idle | same | 15 s | 15 s | 60 s |
+/// | Menu bar only, runner generating | same | 10 s | 10 s | 60 s |
+/// | Displays asleep | 15 s | twice the menu-bar values | twice the menu-bar values | 120 s |
+///
+/// Intervals are averages over the whole interval (CPU ticks, byte counters and GPU time are cumulative), so a
+/// slower cadence lowers chart resolution while nobody looks but does not make values less accurate.
 public enum SamplingPolicy {
     public static func schedule(for demand: MonitoringDemand, base: SamplingInterval) -> SamplingSchedule {
         let b = base.rawValue
-        let visible = demand.dashboardVisible || demand.popoverVisible
+        let onScreen = !demand.displaysAsleep
+        let dashboard = demand.dashboardVisible && onScreen
+        let popover = demand.popoverVisible && onScreen
         var schedule: SamplingSchedule
 
-        if demand.dashboardVisible {
+        if dashboard {
             // The process table refreshes at most every 2 s: re-sorting ~500 NSTableView rows is by far the
             // most expensive thing SiliconPulse draws (Activity Monitor defaults to 5 s).
-            let processes = demand.section.needsProcesses ? max(b, 2) : 5
-            schedule = SamplingSchedule(system: b, processes: processes, aiDiscovery: demand.section == .ai ? 2 : 5, slow: 10)
-        } else if demand.popoverVisible {
+            let processes = demand.section.needsProcesses ? max(b, 2) : 15
+            let ai: TimeInterval
+            switch demand.section {
+            case .ai: ai = 2
+            case .overview: ai = 5
+            default: ai = 10
+            }
+            schedule = SamplingSchedule(system: b, processes: processes, aiDiscovery: ai, slow: 10)
+        } else if popover {
             schedule = SamplingSchedule(system: b, processes: max(b, 2), aiDiscovery: 5, slow: 10)
         } else {
-            let system = demand.menuBarShowsLiveValues ? max(b, 2) : 5
-            schedule = SamplingSchedule(system: system, processes: 5, aiDiscovery: 10, slow: 30)
+            // Menu bar only. Process enumeration and AI discovery follow how much AI work there is to report.
+            var system: TimeInterval = demand.menuBarShowsLiveValues ? max(b, 5) : 10
+            var processes: TimeInterval
+            var ai: TimeInterval
+            switch demand.aiActivity {
+            case .generating: (processes, ai) = (10, 10)
+            case .loaded: (processes, ai) = (15, 15)
+            case .none: (processes, ai) = (15, 30)
+            }
+            var slow: TimeInterval = 60
+            if demand.displaysAsleep {
+                system = 15
+                processes *= 2
+                ai *= 2
+                slow = 120
+            }
+            schedule = SamplingSchedule(system: system, processes: processes, aiDiscovery: ai, slow: slow)
         }
         // The AI tier needs fresh per-process values, so it never runs faster than the process tier.
         schedule.aiDiscovery = max(schedule.aiDiscovery, schedule.processes)
-        if !visible { schedule.processes = max(schedule.processes, schedule.system) }
+        if !(dashboard || popover) { schedule.processes = max(schedule.processes, schedule.system) }
 
         if demand.lowPowerMode {
             schedule = SamplingSchedule(system: schedule.system * 2, processes: schedule.processes * 2,

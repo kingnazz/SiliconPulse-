@@ -145,10 +145,15 @@ refuses any other host.
 
 | Tier | Contents | Dashboard visible | Menu-bar popover open | Hidden (menu bar only) |
 |---|---|---|---|---|
-| Fast | CPU, memory, GPU utilization, disk, network, thermal | User setting (0.5 / 1 / 2 / 5 s, default 1 s) | User setting | max(setting, 2 s); 5 s when the menu bar shows no live values |
-| Processes | Process table, per-process GPU time | max(setting, 2 s) on screens that show processes, else 5 s | max(setting, 2 s) | 5 s |
-| AI discovery | Candidate arguments, listening ports, runner API polling | 2 s on the AI screen, else 5 s | 5 s | 10 s |
-| Slow | Power source, battery | 10 s | 10 s | 30 s |
+| Fast | CPU, memory, GPU utilization, disk, network, thermal | User setting (0.5 / 1 / 2 / 5 s, default 1 s) | User setting | max(setting, 5 s); 10 s when the menu bar shows no live values |
+| Processes | Process table, per-process GPU time | max(setting, 2 s) on screens that show processes, else 15 s | max(setting, 2 s) | 15 s; 10 s while a model is generating |
+| AI discovery | Candidate arguments, listening ports, runner API polling | 2 s on the AI screen, 5 s on Overview, else 10 s | 5 s | 30 s with no runner, 15 s with a runner up, 10 s while generating |
+| Slow | Power source, battery | 10 s | 10 s | 60 s |
+
+While every display is asleep, the hidden values become 15 s (fast), twice the process and AI values, and 120 s (slow).
+Per-process GPU time is collected only while a window shows it or an AI runner is detected; after a pause the first
+value reads "unavailable" for one sample instead of an average over the pause. Default-port probing with no runner
+process visible backs off to every 60 s, 120 s, then 240 s while nothing answers.
 
 Low Power Mode doubles every interval. One scheduler drives all tiers, and the
 inspector collects deeper data only for the selected process.

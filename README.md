@@ -144,14 +144,18 @@ Sources/
 
 **Sampling.** One `MonitorEngine` loop runs every tier: system (CPU, GPU, memory, disk, network, thermal), processes, AI discovery and slow (power). It sleeps until the next tier is due and wakes early when demand rises. Views never own timers. Changing screens or opening and closing windows only changes *demand*, so no duplicate loops can appear; Settings → Diagnostics shows the loop count, and the CI profile asserts it.
 
-| | Window visible | Popover open | Hidden (menu bar only) |
-|---|---|---|---|
-| System metrics | setting (0.5 / 1 / 2 / 5 s, default 1 s) | setting | ≥ 2 s (5 s if the menu bar shows no values) |
-| Process table | max(setting, 2 s) on screens that show processes | ≥ 2 s | 5 s |
-| AI discovery | 2 s on AI Models, else 5 s | 5 s | 10 s |
-| Power source | 10 s | 10 s | 30 s |
+| | Window visible | Popover open | Hidden (menu bar only) | Displays asleep |
+|---|---|---|---|---|
+| System metrics | setting (0.5 / 1 / 2 / 5 s, default 1 s) | setting | 5 s (10 s if the menu bar shows no values) | 15 s |
+| Process table | max(setting, 2 s) on screens that show processes, else 15 s | ≥ 2 s | 15 s; 10 s while a model is generating | 30 s; 20 s while generating |
+| AI discovery | 2 s on AI Models, 5 s on Overview, else 10 s | 5 s | 30 s with no runner, 15 s with a runner up, 10 s while generating | twice the hidden values |
+| Power source | 10 s | 10 s | 60 s | 120 s |
 
-Low Power Mode doubles every interval. Process static info (path, user, architecture) and launch arguments are cached per PID and start time, and the process-list buffer is reused between samples. AI detection runs on its own actor, so a slow or dead local API can never stall system sampling or the UI.
+Low Power Mode doubles every interval. A minimized or fully covered window counts as hidden. Rates (CPU, disk, network, GPU time) are cumulative counters divided by elapsed time, so a slower background cadence lowers chart resolution while nobody is looking but does not make values less accurate. On wake from sleep every tier is sampled at once.
+
+Work that is only needed for what is on screen stops when nothing is: per-process GPU accounting is skipped while no window shows it and no AI runner is detected, the inspector's socket and open-file scans pause while the window is hidden, and probing the runners' default ports with no runner process in sight backs off (60 s, 120 s, then every 240 s) until something answers. Runners with a visible process are found from the process list at the normal cadence; *Refresh AI Detection* (⇧⌘R) probes everything at once. Settings → Diagnostics counts the work skipped.
+
+Process static info (path, user, architecture) and launch arguments are cached per PID and start time, and the process-list buffer is reused between samples. AI detection runs on its own actor, so a slow or dead local API can never stall system sampling or the UI.
 
 **History.** Each metric keeps three ring buffers of 120 points (0.5 s, 2.5 s and 15 s buckets), so memory is constant no matter how long SiliconPulse runs.
 

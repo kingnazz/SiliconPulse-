@@ -61,6 +61,8 @@ final class MonitorEngine {
     @ObservationIgnored private var demand = MonitoringDemand()
     @ObservationIgnored private(set) var ownPID: Int32 = getpid()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var workspaceObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var displaysAsleep = false
     @ObservationIgnored private var store = Store()
 
     /// The latest data, whether or not it has been published to views.
@@ -84,6 +86,18 @@ final class MonitorEngine {
         })
         observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.requestImmediate(.system) }
+        })
+        // Displays asleep: nothing can be seen, so only history is kept, at a low rate. Wake: sample everything at once
+        // so the menu bar is current the moment the user looks.
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspaceObservers.append(workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setDisplaysAsleep(true) }
+        })
+        workspaceObservers.append(workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.setDisplaysAsleep(false) }
+        })
+        workspaceObservers.append(workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.systemDidWake() }
         })
     }
 
@@ -205,7 +219,30 @@ final class MonitorEngine {
 
     private func visibilityChanged(wasPublishing: Bool) {
         if isPublishing && !wasPublishing { publishAll() }
+        if isDashboardVisible { startInspectorIfNeeded() } else if inspectorTask != nil { pauseInspector() }
         updateDemand()
+    }
+
+    private func setDisplaysAsleep(_ asleep: Bool) {
+        guard displaysAsleep != asleep else { return }
+        displaysAsleep = asleep
+        updateDemand()
+    }
+
+    private func systemDidWake() {
+        store.diagnostics.wakes += 1
+        Task { [sampler, aiMonitor] in
+            await sampler.invalidatePortCache()
+            await aiMonitor.resetBlindProbing()
+        }
+        requestImmediate(.system, .processes, .ai)
+    }
+
+    /// How much AI work the menu bar has to follow, from the latest AI pass.
+    private var aiActivity: AIActivityDemand {
+        let workloads = store.ai.workloads
+        if workloads.contains(where: { $0.activity.isBusy }) { return .generating }
+        return workloads.isEmpty ? .none : .loaded
     }
 
     func settingsChanged() {
@@ -217,7 +254,10 @@ final class MonitorEngine {
         let old = schedule
         demand = MonitoringDemand(dashboardVisible: !visibleDashboards.isEmpty, popoverVisible: !visiblePopovers.isEmpty,
                                   section: section, menuBarShowsLiveValues: settings.menuBarShowsLiveValues,
-                                  lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                                  lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled, aiActivity: aiActivity,
+                                  displaysAsleep: displaysAsleep)
+        store.diagnostics.aiActivity = demand.aiActivity
+        store.diagnostics.displaysAsleep = displaysAsleep
         let new = schedule
         publish(new)
         // Pull tiers forward when they should now run sooner, then wake the loop.
@@ -234,6 +274,7 @@ final class MonitorEngine {
         pull(.system, new.system, old.system)
         pull(.processes, new.processes, old.processes)
         pull(.ai, new.aiDiscovery, old.aiDiscovery)
+        pull(.slow, new.slow, old.slow)
         if pulled { wake() }
     }
 
@@ -267,8 +308,12 @@ final class MonitorEngine {
     }
 
     private func sampleProcesses() async {
-        let samples = await sampler.sampleProcesses(apps: apps.snapshot)
+        // Per-process GPU time is shown on screen (process table, Compute, inspector, AI cards) and is evidence for
+        // AI activity. With nothing on screen and no AI runner to watch it is not needed.
+        let includeGPU = isPublishing || !store.ai.workloads.isEmpty || store.diagnostics.aiRefreshes == 0
+        let samples = await sampler.sampleProcesses(apps: apps.snapshot, includeGPUClients: includeGPU)
         guard !Task.isCancelled else { return }
+        if !includeGPU { store.diagnostics.gpuClientScansSkipped += 1 }
         store.processes = samples
         var map: [Int32: ProcessSample] = [:]
         map.reserveCapacity(samples.count)
@@ -310,8 +355,11 @@ final class MonitorEngine {
             let generating = result.workloads.contains { $0.activity.isBusy }
             if self.aiGenerating != generating { self.aiGenerating = generating }
             self.store.diagnostics.aiRefreshes += 1
+            if result.blindProbeSkipped { self.store.diagnostics.aiBlindProbesSkipped += 1 }
             self.store.diagnostics.lastAIRefreshDuration = result.duration
             self.updateMenuBarTitle()
+            // Runner started, stopped, or began/finished generating: follow it at the matching cadence.
+            if self.demand.aiActivity != self.aiActivity { self.updateDemand() }
             if self.isPublishing {
                 self.ai = self.store.ai
                 self.diagnostics = self.store.diagnostics
@@ -321,7 +369,10 @@ final class MonitorEngine {
 
     /// Re-run AI detection now (e.g. the user just started a runner).
     func refreshAINow() {
-        Task { [sampler] in await sampler.invalidatePortCache() }
+        Task { [sampler, aiMonitor] in
+            await sampler.invalidatePortCache()
+            await aiMonitor.resetBlindProbing()
+        }
         requestImmediate(.processes, .ai)
     }
 
@@ -350,12 +401,20 @@ final class MonitorEngine {
     func inspect(_ identity: ProcessIdentity?) {
         guard identity != inspected?.identity else { return }
         inspectorTask?.cancel()
+        inspectorTask = nil
         guard let identity else {
             inspected = nil
             return
         }
         inspected = InspectedProcess(identity: identity)
         updateInspectedHistory()
+        startInspectorIfNeeded()
+    }
+
+    /// Socket and open-file scans for the inspected process run only while the dashboard is visible; they pause when
+    /// the window is minimized, covered or closed, and resume (with an immediate scan) when it is visible again.
+    private func startInspectorIfNeeded() {
+        guard inspectorTask == nil, isDashboardVisible, let identity = inspected?.identity else { return }
         inspectorTask = Task { [weak self, sampler] in
             while !Task.isCancelled {
                 let details = await sampler.details(for: identity)
@@ -365,6 +424,12 @@ final class MonitorEngine {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
+    }
+
+    private func pauseInspector() {
+        inspectorTask?.cancel()
+        inspectorTask = nil
+        store.diagnostics.inspectorPauses += 1
     }
 
     private func updateInspectedHistory() {
