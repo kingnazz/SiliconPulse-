@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 — 2026-12-09
+
+A new look and a lighter footprint in the background.
+
+- **New design:** SiliconPulse now follows the Vlyntro style: ink on warm paper, outlined cards, rounded buttons and a coral full stop on titles. Titles use Parkinsans and everything else Manrope, both bundled with the app, so nothing is downloaded. Labels are in sentence case, and status colors are calmer.
+- **Quieter in the background:** with only the menu bar showing, SiliconPulse samples every 5 s (10 s when the menu bar shows just the icon), and every 15 s while the displays sleep. Everything is sampled again as soon as the Mac wakes.
+- **Follows your models:** with the window closed it looks for runners every 30 s when none are running, every 15 s once one is up and every 10 s while a model is generating.
+- **Skips work nobody sees:** per-process GPU accounting and the inspector's file and socket scans pause while nothing shows them, and checks of the runners' default ports back off to every 240 s while nothing answers. Refresh AI Detection (⇧⌘R) checks everything at once.
+- **Just as accurate:** rates are counters divided by elapsed time, so a slower pace means fewer chart points, not less accurate values.
+- **Diagnostics** in Settings counts the work skipped and shows the AI activity level.
+- The Settings note on background sampling now gives the current intervals.
+
 ## 1.0.0 — 2026-10-20
 
 The first release of SiliconPulse, a native macOS monitor for Apple Silicon and local AI workloads.
