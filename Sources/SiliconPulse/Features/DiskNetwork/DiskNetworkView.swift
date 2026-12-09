@@ -79,7 +79,7 @@ private struct DiskRow: View {
     var body: some View {
         HStack(spacing: 8) {
             ProcessIcon(sample: process, size: 16)
-            Text(process.name).font(.system(size: 12)).lineLimit(1)
+            Text(process.name).font(.vx(size: 12)).lineLimit(1)
             Spacer()
             Text(Format.rate(process.diskReadBytesPerSecond ?? 0)).font(.numeric).frame(width: 90, alignment: .trailing)
             Text(Format.rate(process.diskWriteBytesPerSecond ?? 0)).font(.numeric).foregroundStyle(.secondary).frame(width: 90, alignment: .trailing)

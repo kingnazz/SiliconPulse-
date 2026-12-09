@@ -31,6 +31,7 @@ struct SiliconPulseApp: App {
 
         MenuBarExtra {
             MenuBarPopover()
+                .vlyntroStyle()
                 .environment(engine)
                 .environment(settings)
         } label: {
@@ -40,6 +41,7 @@ struct SiliconPulseApp: App {
 
         Settings {
             SettingsView(standalone: true)
+                .vlyntroStyle()
                 .environment(engine)
                 .environment(settings)
                 .frame(width: 620, height: 640)

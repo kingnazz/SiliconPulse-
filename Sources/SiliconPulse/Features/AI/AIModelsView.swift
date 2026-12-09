@@ -137,7 +137,7 @@ private struct ModelFacts: View {
                     }
                 }
             }
-            .font(.system(size: 12))
+            .font(.vx(size: 12))
         }
     }
 }
@@ -165,7 +165,7 @@ private struct EvidenceList: View {
     private func row(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Image(systemName: symbol).font(.system(size: 10)).foregroundStyle(.tertiary).frame(width: 12)
-            Text(text).font(.system(size: 12)).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(text).font(.vx(size: 12)).foregroundStyle(.secondary).textSelection(.enabled)
         }
     }
 }
@@ -236,7 +236,7 @@ private struct DetectionDetails: View {
                         Text(status.summary).foregroundStyle(.secondary)
                         Spacer()
                     }
-                    .font(.system(size: 12))
+                    .font(.vx(size: 12))
                     .padding(.vertical, 5)
                     .hairlineBelow()
                 }

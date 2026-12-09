@@ -26,7 +26,7 @@ struct SettingsView: View {
             } header: {
                 Text("Monitoring")
             } footer: {
-                SettingsFootnote("Applies while the window or the menu bar popover is open. Otherwise SiliconPulse samples every 2–5 s, and in Low Power Mode every interval doubles.")
+                SettingsFootnote("Applies while the window or the menu bar popover is open. Otherwise SiliconPulse samples every 5–10 s, less often while the displays sleep, and in Low Power Mode every interval doubles.")
             }
 
             Section {
@@ -114,6 +114,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Theme.page)
         .onChange(of: settings.samplingInterval) { _, _ in engine.settingsChanged() }
         .onChange(of: settings.probeDefaultPorts) { _, _ in engine.refreshAINow() }
         .onChange(of: settings.customEndpoints) { _, _ in engine.refreshAINow() }
@@ -151,7 +153,7 @@ private struct SettingsFootnote: View {
     var body: some View {
         // Grouped-form footers are trailing-aligned by default; explanatory copy reads better from the left.
         Text(text)
-            .font(.system(size: 11))
+            .font(.vx(size: 11))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -167,7 +169,7 @@ private struct MenuBarPreview: View {
         HStack(spacing: 5) {
             Image(nsImage: BrandMark.menuBarImage)
             if !title.isEmpty {
-                Text(title).font(.system(size: 12).monospacedDigit()).lineLimit(1)
+                Text(title).font(.vx(size: 12).monospacedDigit()).lineLimit(1)
             }
         }
         .padding(.horizontal, 8)
@@ -194,7 +196,7 @@ struct DiagnosticsView: View {
             StatRow(label: "History points held", value: "\(d.historyPoints)")
             if !d.timings.isEmpty {
                 Divider().padding(.vertical, 6)
-                Text("Collector cost (thread CPU per run)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Text("Collector cost (thread CPU per run)").font(.vx(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 ForEach(d.timings) { timing in
                     StatRow(label: timing.name, value: "\(Format.fixed(timing.averageCPUMilliseconds, 2)) ms avg · \(timing.runs) runs")
                 }

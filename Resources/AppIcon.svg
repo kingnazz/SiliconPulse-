@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <!-- macOS icon grid: 824 pt tile centred on a 1024 canvas -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#2A2A2A" filter="url(#drop)"/>
+  <!-- die -->
+  <rect x="300" y="300" width="424" height="424" rx="92" fill="none" stroke="#FAF6F0" stroke-width="34" opacity="0.92"/>
+  <!-- pins -->
+  <g stroke="#FAF6F0" stroke-width="30" stroke-linecap="round" opacity="0.5">
+    <path d="M406 222v26M512 222v26M618 222v26"/>
+    <path d="M406 776v26M512 776v26M618 776v26"/>
+    <path d="M222 406h26M222 512h26M222 618h26"/>
+    <path d="M776 406h26M776 618h26"/>
+  </g>
+  <!-- pulse -->
+  <path d="M220 512H404L452 418L540 618L596 512H700" fill="none" stroke="#FAF6F0" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the coral full stop -->
+  <circle cx="790" cy="512" r="40" fill="#E07856"/>
+</svg>

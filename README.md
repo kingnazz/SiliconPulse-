@@ -138,7 +138,7 @@ Sources/
                            owned by the SystemSampler actor, which also times each collector
   SiliconPulse/            SwiftUI app
     Engine/                MonitorEngine (the single sampling loop), settings, window visibility, profiler
-    DesignSystem/          Theme, components, Canvas-based charts
+    DesignSystem/          Theme (Vlyntro style), components, Canvas-based charts
     Features/              Overview, AI, Processes, Memory, Compute, DiskNetwork, History, Settings, MenuBar, Onboarding
 ```
 
@@ -156,6 +156,8 @@ Low Power Mode doubles every interval. A minimized or fully covered window count
 Work that is only needed for what is on screen stops when nothing is: per-process GPU accounting is skipped while no window shows it and no AI runner is detected, the inspector's socket and open-file scans pause while the window is hidden, and probing the runners' default ports with no runner process in sight backs off (60 s, 120 s, then every 240 s) until something answers. Runners with a visible process are found from the process list at the normal cadence; *Refresh AI Detection* (⇧⌘R) probes everything at once. Settings → Diagnostics counts the work skipped.
 
 Process static info (path, user, architecture) and launch arguments are cached per PID and start time, and the process-list buffer is reused between samples. AI detection runs on its own actor, so a slow or dead local API can never stall system sampling or the UI.
+
+**Design.** The app and the website follow the Vlyntro style: ink on paper, hairline cards, capsule buttons, sage/butter/sky status colors and a coral full stop on titles. Titles are set in Parkinsans and everything else in Manrope, both under the SIL Open Font License and bundled (`Resources/Fonts`, `site/fonts`), so nothing loads from a font host. Without the app bundle (`swift run`) the app falls back to the system font.
 
 **History.** Each metric keeps three ring buffers of 120 points (0.5 s, 2.5 s and 15 s buckets), so memory is constant no matter how long SiliconPulse runs.
 

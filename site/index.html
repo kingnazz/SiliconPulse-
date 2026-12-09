@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SiliconPulse — See what your Mac is really doing</title>
   <meta name="description" content="A lightweight, native macOS monitor for Apple Silicon and the local AI models running on it. CPU, GPU, unified memory, processes and your oMLX, Ollama, LM Studio or llama.cpp models. Free, local-only, no telemetry.">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="light dark">
+  <link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/parkinsans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <meta property="og:title" content="SiliconPulse">
   <meta property="og:description" content="See what your Mac is really doing: Apple Silicon and local AI, at a glance. Free, native, local-only.">
   <meta property="og:image" content="screenshots/real-runner/omlx-overview-dark.png">
@@ -18,11 +20,13 @@
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="SiliconPulse home">
         <img src="icon.png" alt="" width="28" height="28">
-        <span>SiliconPulse</span>
+        <span class="vx-stop">SiliconPulse</span>
       </a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#ai">Local AI</a>
         <a href="#honest">Honest numbers</a>
+        <a href="#efficient">Efficiency</a>
+        <a href="#setup">Setup</a>
         <a href="#private">Privacy</a>
         <a href="https://github.com/kingnazz/SiliconPulse-">GitHub</a>
       </nav>
@@ -34,7 +38,7 @@
     <section class="hero">
       <div class="wrap">
         <img class="hero-icon" src="icon.png" alt="SiliconPulse app icon" width="96" height="96">
-        <h1>See what your Mac <br class="br-wide">is really doing.</h1>
+        <h1 class="vx-stop">See what your Mac <br class="br-wide">is really doing</h1>
         <p class="lede">A lightweight, native monitor for Apple Silicon and the local AI models running on it.
           CPU, GPU and unified memory, your processes, and which model is loaded and generating, in one calm window and your menu bar.</p>
         <div class="cta">
@@ -84,7 +88,6 @@
     <section id="ai" class="feature">
       <div class="wrap split">
         <div class="copy">
-          <p class="eyebrow" style="--tint: var(--ai)">Local AI</p>
           <h2>Is my model actually using the GPU?</h2>
           <p>SiliconPulse finds the runners on your Mac and asks them, on 127.0.0.1 only, what they are doing.</p>
           <ul class="checks">
@@ -109,13 +112,12 @@
     <section class="feature feature-alt">
       <div class="wrap split split-reverse">
         <div class="copy">
-          <p class="eyebrow" style="--tint: var(--teal)">Menu bar</p>
-          <h2>The answer is one click away.</h2>
+          <h2 class="vx-stop">The answer is one click away</h2>
           <p>Health, CPU, GPU and memory, and the active model with what it is doing. Open the full window only when you want the details.</p>
           <ul class="checks">
             <li>Choose what the menu bar shows, or just the icon</li>
             <li>Starts quietly at login if you want it to</li>
-            <li>Slows its sampling down when nothing is on screen</li>
+            <li>Watches closely while a model generates, and <a href="#efficient">backs off when nothing is on screen</a></li>
           </ul>
         </div>
         <div class="media media-popover">
@@ -128,8 +130,7 @@
     <section id="honest" class="feature">
       <div class="wrap">
         <div class="center">
-          <p class="eyebrow" style="--tint: var(--cpu)">Honest numbers</p>
-          <h2>No invented values.</h2>
+          <h2 class="vx-stop">No invented values</h2>
           <p class="lede-small">macOS does not expose everything. When something is measured, SiliconPulse shows it plainly; when it is inferred, it says so; when it is not available, it says why. Hover any value to see where it comes from.</p>
         </div>
         <div class="chips" role="list">
@@ -155,14 +156,86 @@
             <figcaption>Processes: a native table with filters, search and an inspector.</figcaption>
           </figure>
         </div>
+        <div class="gallery gallery-3">
+          <figure>
+            <picture>
+              <source srcset="screenshots/compute-dark.png" media="(prefers-color-scheme: dark)">
+              <img class="shot" src="screenshots/compute-light.png" width="1180" height="800" loading="lazy" alt="Compute screen: CPU with per-core bars, system GPU, GPU time by process and thermal state">
+            </picture>
+            <figcaption>Compute: cores, GPU, GPU time by process and thermal state.</figcaption>
+          </figure>
+          <figure>
+            <picture>
+              <source srcset="screenshots/diskNetwork-dark.png" media="(prefers-color-scheme: dark)">
+              <img class="shot" src="screenshots/diskNetwork-light.png" width="1180" height="800" loading="lazy" alt="Disk and Network screen: read and write, download and upload with history, top disk consumers and interfaces">
+            </picture>
+            <figcaption>Disk &amp; Network: throughput, top disk users and every interface.</figcaption>
+          </figure>
+          <figure>
+            <picture>
+              <source srcset="screenshots/history-dark.png" media="(prefers-color-scheme: dark)">
+              <img class="shot" src="screenshots/history-light.png" width="1180" height="800" loading="lazy" alt="History screen: CPU, GPU, memory, disk and network over 60 seconds, 5 minutes or 30 minutes with average and peak">
+            </picture>
+            <figcaption>History: 60 s, 5 min or 30 min, with average and peak.</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 
-    <section id="private" class="feature feature-alt">
+    <section id="efficient" class="feature feature-alt">
       <div class="wrap">
         <div class="center">
-          <p class="eyebrow" style="--tint: var(--good)">Private and light</p>
-          <h2>Everything stays on your Mac.</h2>
+          <h2 class="vx-stop">Busy when you look. Quiet when you don't</h2>
+          <p class="lede-small">One sampling loop sets its pace by what is on screen and how much your models are doing. Close the window and it slows down. Turn off the displays and it slows down further. Start generating and it pays closer attention.</p>
+        </div>
+        <div class="cadence" role="list">
+          <div class="cadence-step" role="listitem">
+            <span class="cadence-state">Window open</span>
+            <span class="cadence-value">1 s</span>
+            <span class="cadence-detail">Your choice of 0.5, 1, 2 or 5 s</span>
+          </div>
+          <div class="cadence-step" role="listitem">
+            <span class="cadence-state">Menu bar only</span>
+            <span class="cadence-value">5 s</span>
+            <span class="cadence-detail">10 s when the menu bar shows just the icon</span>
+          </div>
+          <div class="cadence-step" role="listitem">
+            <span class="cadence-state">Displays asleep</span>
+            <span class="cadence-value">15 s</span>
+            <span class="cadence-detail">Everything is sampled again the moment the Mac wakes</span>
+          </div>
+          <div class="cadence-step" role="listitem">
+            <span class="cadence-state">Low Power Mode</span>
+            <span class="cadence-value">×2</span>
+            <span class="cadence-detail">Every interval doubles</span>
+          </div>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Follows your models</h3>
+            <p>With the window closed, SiliconPulse looks for runners every 30 s when none are running, every 15 s once one is up and every 10 s while a model is generating. Opening AI Models switches to every 2 s.</p>
+          </article>
+          <article class="card">
+            <h3>Skips work nobody sees</h3>
+            <p>Per-process GPU accounting pauses while no window shows it and no runner is up. The process inspector pauses while the window is hidden or minimized. When no runner is in sight, checks of the default ports back off from every 60 s to every 240 s. <kbd>⇧⌘R</kbd> checks everything at once.</p>
+          </article>
+          <article class="card">
+            <h3>Just as accurate</h3>
+            <p>CPU, disk, network and GPU time are cumulative counters divided by the time between samples. A slower pace while nobody is looking means fewer chart points, not less accurate values.</p>
+          </article>
+          <article class="card">
+            <h3>Check it yourself</h3>
+            <p><b>Settings › Diagnostics</b> shows SiliconPulse's own CPU and memory, the one sampling loop, the live schedule, what each collector costs and how much work it skipped.</p>
+          </article>
+        </div>
+        <p class="center note">Every interval is listed in <a href="https://github.com/kingnazz/SiliconPulse-/blob/main/docs/METRICS.md">What each metric means</a>.</p>
+      </div>
+    </section>
+
+    <section id="private" class="feature">
+      <div class="wrap">
+        <div class="center">
+          <h2 class="vx-stop">Everything stays on your Mac</h2>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat-value">0</span><span class="stat-label">analytics, accounts or uploads</span></div>
@@ -174,16 +247,52 @@
       </div>
     </section>
 
+    <section id="setup" class="feature feature-alt">
+      <div class="wrap">
+        <div class="center">
+          <h2 class="vx-stop">Make it yours in a minute</h2>
+          <p class="lede-small">SiliconPulse works without any setup. If you want to change something, these are the settings you'll reach for.</p>
+        </div>
+        <div class="grid-3 settings">
+          <article class="card">
+            <h3>Open at login</h3>
+            <p>Starts quietly in the menu bar when you log in. Click the icon to open the window.</p>
+          </article>
+          <article class="card">
+            <h3>Refresh interval</h3>
+            <p>0.5, 1, 2 or 5 s while the window or popover is open. In the background, SiliconPulse picks its own pace.</p>
+          </article>
+          <article class="card">
+            <h3>Menu bar</h3>
+            <p>Pick any of CPU, GPU, memory, memory pressure, active model and tokens/sec, or show the model instead while one is loaded. A live preview shows the result.</p>
+          </article>
+          <article class="card">
+            <h3>Runner detection</h3>
+            <p>Checks the default ports on 127.0.0.1 (oMLX 8000, Ollama 11434, LM Studio 1234, llama.cpp 8080), so it finds runners owned by another user or running in a container.</p>
+          </article>
+          <article class="card">
+            <h3>Custom endpoints</h3>
+            <p>Add any local OpenAI-compatible server, like <code>127.0.0.1:5001</code>. Only loopback addresses are accepted.</p>
+          </article>
+          <article class="card">
+            <h3>Keyboard</h3>
+            <p><kbd>⌘1</kbd> to <kbd>⌘7</kbd> switch screens, from Overview to History. <kbd>⇧⌘R</kbd> refreshes AI detection.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section id="install" class="feature">
       <div class="wrap install">
         <div>
-          <h2>Install</h2>
+          <h2 class="vx-stop">Install</h2>
           <ol class="steps">
             <li><a href="https://github.com/kingnazz/SiliconPulse-/releases/latest/download/SiliconPulse.dmg">Download SiliconPulse.dmg</a>.</li>
             <li>Open it and drag SiliconPulse to Applications.</li>
-            <li>Open SiliconPulse from Applications. It lives in your menu bar.</li>
+            <li>Open SiliconPulse from Applications. It lives in your menu bar; <a href="#setup">Settings</a> can open it at login.</li>
           </ol>
           <p class="note">If macOS says it could not verify that SiliconPulse is free of malware, open <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>. You only need to do this once; the release notes say when a build is notarized.</p>
+          <p class="note">SiliconPulse never updates itself or contacts a server. <b>Settings › About › Check for Updates…</b> opens the releases page in your browser.</p>
         </div>
         <div class="install-cta">
           <img src="icon.png" alt="" width="120" height="120">
@@ -198,7 +307,7 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>SiliconPulse</span>
+      <span class="vx-stop">SiliconPulse</span>
       <nav aria-label="Links">
         <a href="https://github.com/kingnazz/SiliconPulse-/releases">Releases</a>
         <a href="https://github.com/kingnazz/SiliconPulse-/blob/main/docs/METRICS.md">What each metric means</a>

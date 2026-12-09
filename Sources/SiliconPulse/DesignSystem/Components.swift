@@ -40,7 +40,7 @@ struct PageHeader<Accessory: View>: View {
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.pageTitle)
+                TitleWithStop(title)
                 if let subtitle {
                     Text(subtitle).font(.body13).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -75,16 +75,58 @@ struct SectionHeader<Accessory: View>: View {
     }
 }
 
-/// Small uppercase label. Used sparingly: hero section markers and compact column labels.
+/// Small label for hero section markers and compact column labels. Sentence case, as in Vlyntro.
 struct Overline: View {
     var text: String
     var color: Color = .secondary
 
     var body: some View {
-        Text(text.uppercased())
+        Text(text)
             .font(.overline)
-            .tracking(0.7)
             .foregroundStyle(color)
+    }
+}
+
+/// A page title ending on Vlyntro's coral full stop. The stop is drawn, not part of the title string.
+struct TitleWithStop: View {
+    var title: String
+    var font: Font = .pageTitle
+
+    init(_ title: String, font: Font = .pageTitle) {
+        self.title = title
+        self.font = font
+    }
+
+    var body: some View {
+        (Text(title) + Text(".").foregroundStyle(Theme.coral))
+            .font(font)
+            .tracking(-0.4)
+            .accessibilityLabel(title)
+    }
+}
+
+extension View {
+    /// Vlyntro look for a window or popover root: ink text, sky for interaction, capsule buttons.
+    func vlyntroStyle() -> some View {
+        self
+            .foregroundStyle(Theme.ink)
+            .tint(Theme.sky)
+            .buttonBorderShape(.capsule)
+    }
+}
+
+/// Vlyntro's primary button: an ink capsule with paper text.
+struct VXPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.vx(size: 14, weight: .bold))
+            .foregroundStyle(Theme.paper)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 10)
+            .background(Theme.ink, in: Capsule())
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(Theme.Motion.quick, value: configuration.isPressed)
     }
 }
 
@@ -103,7 +145,7 @@ enum SurfaceLevel {
 }
 
 extension View {
-    /// Level-2/3 surface: a fill with a continuous corner; a hairline only on emphasized surfaces.
+    /// Level-2/3 surface: a Vlyntro card (a hairline on the card color) or a sand fill.
     func surface(_ level: SurfaceLevel = .raised, radius: CGFloat = Theme.Radius.large, padding: CGFloat? = Theme.Space.l) -> some View {
         self
             .padding(padding ?? 0)
@@ -111,9 +153,7 @@ extension View {
             .background(level == .raised ? Theme.raised : Theme.emphasized,
                         in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay {
-                if level == .emphasized {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline)
-                }
+                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.hairline)
             }
     }
 
@@ -183,11 +223,11 @@ struct QualityBadge: View {
         let q = quality ?? info.quality
         if q == .estimated {
             Text("Estimated")
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(Theme.caution)
+                .font(.vx(size: 9.5, weight: .medium))
+                .foregroundStyle(Theme.butterInk)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
-                .background(Theme.caution.opacity(0.12), in: Capsule())
+                .background(Theme.butter.opacity(0.2), in: Capsule())
                 .help(MetricHelp.text(info, quality: q))
         }
     }
@@ -199,7 +239,7 @@ struct ScopeTag: View {
 
     var body: some View {
         Text(label)
-            .font(.system(size: 10))
+            .font(.vx(size: 10))
             .foregroundStyle(.tertiary)
             .help(explanation)
     }
@@ -249,7 +289,7 @@ struct MetricReadout: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if let unit, value != "—" {
-                    Text(unit).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                    Text(unit).font(.vx(size: 12, weight: .medium)).foregroundStyle(.secondary)
                 }
             }
             if let caption {
@@ -312,7 +352,7 @@ struct StatRow: View {
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
         }
-        .font(.system(size: 12))
+        .font(.vx(size: 12))
         .padding(.vertical, 5)
         .hairlineBelow()
         .contentShape(Rectangle())
@@ -329,7 +369,7 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(text).font(.system(size: 12, weight: .medium))
+            Text(text).font(.vx(size: 12, weight: .medium))
                 .foregroundStyle(prominent ? color : .secondary)
         }
         .padding(.horizontal, prominent ? 9 : 0)
@@ -379,8 +419,8 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 24, weight: .light)).foregroundStyle(.tertiary)
-            Text(title).font(.system(size: 13, weight: .semibold))
-            Text(message).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(title).font(.vx(size: 13, weight: .semibold))
+            Text(message).font(.vx(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
         }
         .frame(maxWidth: .infinity)

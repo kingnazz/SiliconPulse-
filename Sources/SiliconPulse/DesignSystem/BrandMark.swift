@@ -1,57 +1,72 @@
 import AppKit
 import SwiftUI
 
-/// The SiliconPulse mark: a silicon die with a pulse running through it.
+/// The SiliconPulse mark, drawn like the app icon (Resources/AppIcon.svg) without its tile:
+/// a silicon die with a pulse running through it, ending on Vlyntro's coral full stop.
 /// One drawing routine serves the in-app mark and the menu bar template image, so they always match.
 enum BrandMark {
-    /// Draws the mark into `rect` (y-up), stroking with the current color.
-    static func draw(in rect: CGRect, lineWidth: CGFloat) {
-        let s = rect.width
-        let inset = s * 0.19
-        let die = rect.insetBy(dx: inset, dy: inset)
-        let radius = s * 0.13
+    /// Draws the mark into `rect` (y-up), stroking with the current color. The full stop is filled with
+    /// `dotColor`, or with the stroke color when nil (template images are a single color).
+    static func draw(in rect: CGRect, lineWidth: CGFloat, dotColor: NSColor? = nil) {
+        // Icon coordinates (1024 canvas, y down); the mark spans 196...828 of it.
+        let span: CGFloat = 632, origin: CGFloat = 196
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + (x - origin) / span * rect.width,
+                    y: rect.maxY - (y - origin) / span * rect.height)
+        }
+        let unit = rect.width / span
+        let thin = lineWidth * 0.78
 
-        let body = NSBezierPath(roundedRect: die, xRadius: radius, yRadius: radius)
-        body.lineWidth = lineWidth
+        let dieOrigin = p(300, 724)
+        let die = CGRect(x: dieOrigin.x, y: dieOrigin.y, width: 424 * unit, height: 424 * unit)
+        let body = NSBezierPath(roundedRect: die, xRadius: 92 * unit, yRadius: 92 * unit)
+        body.lineWidth = thin
         body.stroke()
 
-        // Pins: three on each side.
-        let pin = NSBezierPath()
-        pin.lineWidth = lineWidth
-        pin.lineCapStyle = .round
-        let pinLength = inset * 0.62
-        for i in 1...3 {
-            let t = die.minX + die.width * CGFloat(i) / 4
-            let u = die.minY + die.height * CGFloat(i) / 4
-            pin.move(to: CGPoint(x: t, y: die.maxY)); pin.line(to: CGPoint(x: t, y: die.maxY + pinLength))
-            pin.move(to: CGPoint(x: t, y: die.minY)); pin.line(to: CGPoint(x: t, y: die.minY - pinLength))
-            pin.move(to: CGPoint(x: die.minX, y: u)); pin.line(to: CGPoint(x: die.minX - pinLength, y: u))
-            pin.move(to: CGPoint(x: die.maxX, y: u)); pin.line(to: CGPoint(x: die.maxX + pinLength, y: u))
+        // Pins: three above and below, two on each side (the pulse and the full stop take the middle).
+        let pins = NSBezierPath()
+        pins.lineWidth = thin
+        pins.lineCapStyle = .round
+        for c: CGFloat in [406, 512, 618] {
+            pins.move(to: p(c, 222)); pins.line(to: p(c, 248))
+            pins.move(to: p(c, 776)); pins.line(to: p(c, 802))
         }
-        pin.stroke()
+        for c: CGFloat in [406, 618] {
+            pins.move(to: p(222, c)); pins.line(to: p(248, c))
+            pins.move(to: p(776, c)); pins.line(to: p(802, c))
+        }
+        NSGraphicsContext.current?.saveGraphicsState()
+        NSGraphicsContext.current?.cgContext.setAlpha(0.55)
+        pins.stroke()
+        NSGraphicsContext.current?.restoreGraphicsState()
 
-        // Pulse across the die.
         let pulse = NSBezierPath()
         pulse.lineWidth = lineWidth
         pulse.lineJoinStyle = .round
         pulse.lineCapStyle = .round
-        let midY = die.midY
-        let w = die.width
-        let x0 = die.minX + w * 0.12
-        pulse.move(to: CGPoint(x: x0, y: midY))
-        pulse.line(to: CGPoint(x: die.minX + w * 0.34, y: midY))
-        pulse.line(to: CGPoint(x: die.minX + w * 0.45, y: midY + die.height * 0.26))
-        pulse.line(to: CGPoint(x: die.minX + w * 0.57, y: midY - die.height * 0.28))
-        pulse.line(to: CGPoint(x: die.minX + w * 0.67, y: midY))
-        pulse.line(to: CGPoint(x: die.maxX - w * 0.12, y: midY))
+        pulse.move(to: p(220, 512))
+        for point in [p(404, 512), p(452, 418), p(540, 618), p(596, 512), p(700, 512)] { pulse.line(to: point) }
         pulse.stroke()
+
+        let r = 40 * unit
+        let center = p(790, 512)
+        let dot = NSBezierPath(ovalIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+        if let dotColor {
+            NSGraphicsContext.current?.saveGraphicsState()
+            dotColor.setFill()
+            dot.fill()
+            NSGraphicsContext.current?.restoreGraphicsState()
+        } else {
+            NSColor.black.setFill()
+            dot.fill()
+        }
     }
 
     /// Template image for the status item; macOS tints it for light/dark menu bars.
     static let menuBarImage: NSImage = {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             NSColor.black.setStroke()
-            draw(in: rect, lineWidth: 1.35)
+            draw(in: rect, lineWidth: 1.5)
             return true
         }
         image.isTemplate = true
@@ -60,16 +75,16 @@ enum BrandMark {
     }()
 
     /// Colored image for in-app use.
-    static func image(size: CGFloat, color: NSColor) -> NSImage {
+    static func image(size: CGFloat, color: NSColor, dotColor: NSColor) -> NSImage {
         NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             color.setStroke()
-            draw(in: rect, lineWidth: max(1.2, size / 13))
+            draw(in: rect, lineWidth: max(1.3, size / 11), dotColor: dotColor)
             return true
         }
     }
 }
 
-/// In-app brand mark (accent tinted).
+/// In-app brand mark: ink (paper in dark mode) with the coral full stop.
 struct AppMark: View {
     var size: CGFloat = 18
     @Environment(\.colorScheme) private var colorScheme
@@ -87,12 +102,14 @@ struct AppMark: View {
     @MainActor private static func image(size: CGFloat, dark: Bool) -> NSImage {
         let key = "\(size)|\(dark)"
         if let cached = cache[key] { return cached }
-        // Resolve the accent for this appearance now; the drawing handler may run later under another one.
-        var color = NSColor(Theme.cpu)
+        // Resolve the colors for this appearance now; the drawing handler may run later under another one.
+        var color = NSColor(Theme.ink)
+        var dot = NSColor(Theme.coral)
         NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-            color = NSColor(Theme.cpu).usingColorSpace(.sRGB) ?? color
+            color = NSColor(Theme.ink).usingColorSpace(.sRGB) ?? color
+            dot = NSColor(Theme.coral).usingColorSpace(.sRGB) ?? dot
         }
-        let image = BrandMark.image(size: size, color: color)
+        let image = BrandMark.image(size: size, color: color, dotColor: dot)
         cache[key] = image
         return image
     }

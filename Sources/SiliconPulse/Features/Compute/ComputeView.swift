@@ -151,7 +151,7 @@ private struct GPUSection: View {
                         ForEach(busy.prefix(6)) { p in
                             HStack(spacing: 10) {
                                 ProcessIcon(sample: p, size: 16)
-                                Text(p.name).font(.system(size: 12)).lineLimit(1).frame(width: 220, alignment: .leading)
+                                Text(p.name).font(.vx(size: 12)).lineLimit(1).frame(width: 220, alignment: .leading)
                                 UsageBar(fraction: min(1, p.gpuTimeShare ?? 0), color: Theme.gpu)
                                 Text(Format.percent(min(1, p.gpuTimeShare ?? 0), precise: true)).font(.numericMedium)
                                     .frame(width: 52, alignment: .trailing)
