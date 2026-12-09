@@ -109,7 +109,7 @@ struct LineChart: View {
         .overlay(alignment: .topLeading) {
             if showsScale {
                 // Inside the plot, just under the top line, so it reads as the chart's scale.
-                Text(format(top)).font(.system(size: 9.5).monospacedDigit()).foregroundStyle(.tertiary)
+                Text(format(top)).font(.vx(size: 9.5).monospacedDigit()).foregroundStyle(.tertiary)
                     .padding(.leading, 2).padding(.top, 6)
             }
         }
@@ -156,7 +156,7 @@ struct LineChart: View {
                     }
                 }
             }
-            .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+            .font(.vx(size: 10.5, weight: .medium).monospacedDigit())
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6, style: .continuous))

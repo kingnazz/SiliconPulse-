@@ -71,8 +71,8 @@ private struct MemorySummary: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Used").font(.metaMedium).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(Format.fixed(Double(m.used) / 1_073_741_824, 1)).font(.system(size: 44, weight: .semibold).monospacedDigit())
-                    Text("/ \(Format.fixed(Double(m.total) / 1_073_741_824, 0)) GB").font(.system(size: 18, weight: .medium)).foregroundStyle(.secondary)
+                    Text(Format.fixed(Double(m.used) / 1_073_741_824, 1)).font(.vx(size: 44, weight: .semibold).monospacedDigit())
+                    Text("/ \(Format.fixed(Double(m.total) / 1_073_741_824, 0)) GB").font(.vx(size: 18, weight: .medium)).foregroundStyle(.secondary)
                 }
                 Text("\(Format.percent(m.usedFraction)) of unified memory · \(Format.bytes(m.available)) available")
                     .font(.body13).foregroundStyle(.secondary)

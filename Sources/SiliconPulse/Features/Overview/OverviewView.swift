@@ -34,7 +34,7 @@ struct OverviewHeader: View {
         let health = MachineHealth.evaluate(engine.system)
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(identity.computerName).font(.pageTitle).lineLimit(1)
+                TitleWithStop(identity.computerName).lineLimit(1)
                 Text(machineLine).font(.body13).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 16)
@@ -179,7 +179,7 @@ struct MemoryBarLegend: View {
                 item("Cached & free", Theme.track, Double(m.total - min(m.total, m.used)))
             }
         }
-        .font(.system(size: 10.5))
+        .font(.vx(size: 10.5))
         .foregroundStyle(.secondary)
         .lineLimit(1)
     }
@@ -395,7 +395,7 @@ struct ProcessMiniList: View {
             ForEach(processes) { process in
                 HStack(spacing: 8) {
                     ProcessIcon(sample: process)
-                    Text(process.name).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
+                    Text(process.name).font(.vx(size: 12)).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 8)
                     Text(valueText(process)).font(.numericMedium).foregroundStyle(valueColor(process))
                         .frame(width: 70, alignment: .trailing)

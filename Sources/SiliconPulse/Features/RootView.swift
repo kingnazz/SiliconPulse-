@@ -19,6 +19,7 @@ struct RootView: View {
             }
         }
         .frame(minWidth: 920, minHeight: 620)
+        .vlyntroStyle()
         .background(WindowVisibilityReporter { visible, window in
             if let window { AppWindows.registeredMainWindow = window }
             engine.setDashboardVisible(visible, token: ObjectIdentifier(visibilityToken))
@@ -52,6 +53,8 @@ struct RootView: View {
                 }
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .background(Theme.sidebar)
             .navigationSplitViewColumnWidth(min: 190, ideal: 206, max: 240)
             .safeAreaInset(edge: .top) { SidebarHeader() }
             .safeAreaInset(edge: .bottom) { SidebarFooter() }
@@ -117,7 +120,7 @@ private struct SidebarHeader: View {
     var body: some View {
         HStack(spacing: 7) {
             AppMark(size: 18)
-            Text("SiliconPulse").font(.system(size: 13, weight: .semibold))
+            TitleWithStop("SiliconPulse", font: VXFont.display(14))
             Spacer()
         }
         .padding(.horizontal, 18)
@@ -145,7 +148,7 @@ private struct SidebarFooter: View {
             }
             .foregroundStyle(.tertiary)
         }
-        .font(.system(size: 11))
+        .font(.vx(size: 11))
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)

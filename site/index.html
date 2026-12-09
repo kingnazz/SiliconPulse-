@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SiliconPulse — See what your Mac is really doing</title>
   <meta name="description" content="A lightweight, native macOS monitor for Apple Silicon and the local AI models running on it. CPU, GPU, unified memory, processes and your oMLX, Ollama, LM Studio or llama.cpp models. Free, local-only, no telemetry.">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="light dark">
+  <link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/parkinsans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <meta property="og:title" content="SiliconPulse">
   <meta property="og:description" content="See what your Mac is really doing: Apple Silicon and local AI, at a glance. Free, native, local-only.">
   <meta property="og:image" content="screenshots/real-runner/omlx-overview-dark.png">
@@ -18,7 +20,7 @@
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="SiliconPulse home">
         <img src="icon.png" alt="" width="28" height="28">
-        <span>SiliconPulse</span>
+        <span class="vx-stop">SiliconPulse</span>
       </a>
       <nav class="nav-links" aria-label="Sections">
         <a href="#ai">Local AI</a>
@@ -36,7 +38,7 @@
     <section class="hero">
       <div class="wrap">
         <img class="hero-icon" src="icon.png" alt="SiliconPulse app icon" width="96" height="96">
-        <h1>See what your Mac <br class="br-wide">is really doing.</h1>
+        <h1 class="vx-stop">See what your Mac <br class="br-wide">is really doing</h1>
         <p class="lede">A lightweight, native monitor for Apple Silicon and the local AI models running on it.
           CPU, GPU and unified memory, your processes, and which model is loaded and generating, in one calm window and your menu bar.</p>
         <div class="cta">
@@ -86,7 +88,6 @@
     <section id="ai" class="feature">
       <div class="wrap split">
         <div class="copy">
-          <p class="eyebrow" style="--tint: var(--ai)">Local AI</p>
           <h2>Is my model actually using the GPU?</h2>
           <p>SiliconPulse finds the runners on your Mac and asks them, on 127.0.0.1 only, what they are doing.</p>
           <ul class="checks">
@@ -111,8 +112,7 @@
     <section class="feature feature-alt">
       <div class="wrap split split-reverse">
         <div class="copy">
-          <p class="eyebrow" style="--tint: var(--teal)">Menu bar</p>
-          <h2>The answer is one click away.</h2>
+          <h2 class="vx-stop">The answer is one click away</h2>
           <p>Health, CPU, GPU and memory, and the active model with what it is doing. Open the full window only when you want the details.</p>
           <ul class="checks">
             <li>Choose what the menu bar shows, or just the icon</li>
@@ -130,8 +130,7 @@
     <section id="honest" class="feature">
       <div class="wrap">
         <div class="center">
-          <p class="eyebrow" style="--tint: var(--cpu)">Honest numbers</p>
-          <h2>No invented values.</h2>
+          <h2 class="vx-stop">No invented values</h2>
           <p class="lede-small">macOS does not expose everything. When something is measured, SiliconPulse shows it plainly; when it is inferred, it says so; when it is not available, it says why. Hover any value to see where it comes from.</p>
         </div>
         <div class="chips" role="list">
@@ -186,8 +185,7 @@
     <section id="efficient" class="feature feature-alt">
       <div class="wrap">
         <div class="center">
-          <p class="eyebrow" style="--tint: var(--teal)">Efficient by design</p>
-          <h2>Busy when you look. Quiet when you don't.</h2>
+          <h2 class="vx-stop">Busy when you look. Quiet when you don't</h2>
           <p class="lede-small">One sampling loop sets its pace by what is on screen and how much your models are doing. Close the window and it slows down. Turn off the displays and it slows down further. Start generating and it pays closer attention.</p>
         </div>
         <div class="cadence" role="list">
@@ -237,8 +235,7 @@
     <section id="private" class="feature">
       <div class="wrap">
         <div class="center">
-          <p class="eyebrow" style="--tint: var(--good)">Private and light</p>
-          <h2>Everything stays on your Mac.</h2>
+          <h2 class="vx-stop">Everything stays on your Mac</h2>
         </div>
         <div class="stats">
           <div class="stat"><span class="stat-value">0</span><span class="stat-label">analytics, accounts or uploads</span></div>
@@ -253,8 +250,7 @@
     <section id="setup" class="feature feature-alt">
       <div class="wrap">
         <div class="center">
-          <p class="eyebrow" style="--tint: var(--ai)">Setup</p>
-          <h2>Make it yours in a minute.</h2>
+          <h2 class="vx-stop">Make it yours in a minute</h2>
           <p class="lede-small">SiliconPulse works without any setup. If you want to change something, these are the settings you'll reach for.</p>
         </div>
         <div class="grid-3 settings">
@@ -289,7 +285,7 @@
     <section id="install" class="feature">
       <div class="wrap install">
         <div>
-          <h2>Install</h2>
+          <h2 class="vx-stop">Install</h2>
           <ol class="steps">
             <li><a href="https://github.com/kingnazz/SiliconPulse-/releases/latest/download/SiliconPulse.dmg">Download SiliconPulse.dmg</a>.</li>
             <li>Open it and drag SiliconPulse to Applications.</li>
@@ -311,7 +307,7 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>SiliconPulse</span>
+      <span class="vx-stop">SiliconPulse</span>
       <nav aria-label="Links">
         <a href="https://github.com/kingnazz/SiliconPulse-/releases">Releases</a>
         <a href="https://github.com/kingnazz/SiliconPulse-/blob/main/docs/METRICS.md">What each metric means</a>

@@ -30,7 +30,7 @@ struct ProcessInspector: View {
             HStack(spacing: 12) {
                 ProcessIcon(sample: p, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name).font(.system(size: 17, weight: .semibold)).lineLimit(1).textSelection(.enabled)
+                    Text(p.name).font(.vx(size: 17, weight: .semibold)).lineLimit(1).textSelection(.enabled)
                     Text(subtitle(p)).font(.meta).foregroundStyle(.secondary).lineLimit(1).textSelection(.enabled)
                 }
             }
@@ -176,7 +176,7 @@ private struct InspectorRow: View {
             Spacer(minLength: 8)
             Text(value).multilineTextAlignment(.trailing).textSelection(.enabled)
         }
-        .font(.system(size: 12))
+        .font(.vx(size: 12))
         .padding(.vertical, 3)
     }
 }
@@ -198,7 +198,7 @@ private struct ProcessLink: View {
                 Spacer()
                 Text(caption).font(.meta).foregroundStyle(.tertiary)
             }
-            .font(.system(size: 12))
+            .font(.vx(size: 12))
             .padding(.vertical, 3)
             .padding(.horizontal, 4)
             .background(hovering ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 4))

@@ -57,7 +57,7 @@ struct ProcessesView: View {
                         }
                         // Architecture is only worth a column's width when it is unusual.
                         if row.isRosetta {
-                            Text("Rosetta").font(.system(size: 9.5, weight: .medium)).foregroundStyle(Theme.caution)
+                            Text("Rosetta").font(.vx(size: 9.5, weight: .medium)).foregroundStyle(Theme.caution)
                                 .help("Intel code running under Rosetta translation")
                         }
                     }
@@ -106,7 +106,7 @@ struct ProcessesView: View {
                 .width(min: 50, ideal: 76, max: 110)
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
-            .font(.system(size: 12))
+            .font(.vx(size: 12))
             .background(FixedRowHeight(height: 24))
             .contextMenu(forSelectionType: ProcessIdentity.self) { ids in
                 if let id = ids.first, let p = all.first(where: { $0.id == id }) {
@@ -173,7 +173,7 @@ struct ProcessesView: View {
             Spacer()
             Text("Updated every \(Format.fixed(engine.activeSchedule.processes, engine.activeSchedule.processes < 1 ? 1 : 0)) s")
         }
-        .font(.system(size: 11))
+        .font(.vx(size: 11))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
         .padding(.vertical, 6)

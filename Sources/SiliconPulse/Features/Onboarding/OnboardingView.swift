@@ -9,31 +9,30 @@ struct OnboardingView: View {
             Spacer()
             AppMark(size: 56)
             VStack(spacing: 8) {
-                Text("SiliconPulse")
-                    .font(.system(size: 30, weight: .semibold))
+                TitleWithStop("SiliconPulse", font: VXFont.display(32))
                 Text("See what your Mac is really doing.")
-                    .font(.system(size: 16))
+                    .font(.vx(size: 16))
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 6) {
                 Image(systemName: "lock.shield")
                 Text("Everything stays on this Mac.")
             }
-            .font(.system(size: 12.5))
+            .font(.vx(size: 12.5))
             .foregroundStyle(.secondary)
             Button(action: onStart) {
                 Text("Start Monitoring").frame(minWidth: 160)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(VXPrimaryButtonStyle())
             .keyboardShortcut(.defaultAction)
             .padding(.top, 6)
             Spacer()
             Text("No account, no telemetry, no uploads.")
-                .font(.system(size: 11))
+                .font(.vx(size: 11))
                 .foregroundStyle(.tertiary)
                 .padding(.bottom, 20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.page)
     }
 }

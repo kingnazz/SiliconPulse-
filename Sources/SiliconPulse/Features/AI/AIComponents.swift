@@ -200,7 +200,7 @@ struct ActivityLabel: View {
         HStack(spacing: 4) {
             PulseDot(color: color, isLive: activity.isBusy, size: 7)
             Text(text)
-                .font(.system(size: 12, weight: .medium))
+                .font(.vx(size: 12, weight: .medium))
                 .foregroundStyle(activity.isBusy ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
         }
         .help(helpText)

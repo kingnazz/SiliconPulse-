@@ -19,7 +19,7 @@ struct MenuBarPopover: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 AppMark(size: 16)
-                Text("SiliconPulse").font(.system(size: 13, weight: .semibold))
+                Text("SiliconPulse").font(.vx(size: 13, weight: .semibold))
                 Spacer()
                 if settings.hasCompletedOnboarding {
                     StatusPill(text: health.title, color: health.color, prominent: health.level != .healthy)
@@ -45,7 +45,7 @@ struct MenuBarPopover: View {
                         .padding(.top, 16)
                 }
             } else {
-                Text("Open SiliconPulse to start monitoring.").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text("Open SiliconPulse to start monitoring.").font(.vx(size: 12)).foregroundStyle(.secondary)
             }
 
             Divider().padding(.vertical, 10)
@@ -58,6 +58,7 @@ struct MenuBarPopover: View {
         }
         .padding(16)
         .frame(width: 312)
+        .background(Theme.page)
         .background {
             // ImageRenderer cannot draw AppKit views, so offscreen renders skip the tracker.
             if !alwaysLive {
@@ -71,12 +72,12 @@ struct MenuBarPopover: View {
 
     private func column(_ label: String, value: String, unit: String?, fraction: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(label.uppercased()).font(.overline).tracking(0.6).foregroundStyle(.secondary)
+            Text(label).font(.overline).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value).font(.system(size: 22, weight: .semibold).monospacedDigit())
+                Text(value).font(.vx(size: 22, weight: .semibold).monospacedDigit())
                     .foregroundStyle(value == "—" ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                 if let unit, value != "—" {
-                    Text(unit).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    Text(unit).font(.vx(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 }
             }
             // "112.4 / 128G" on a large Mac still fits its column.
@@ -119,7 +120,7 @@ private struct PopoverAISection: View {
                 RunnerGlyph(runner: workload.runner, size: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     // The model name gets the full row; numbers sit on the line below so it never truncates early.
-                    Text(workload.title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Text(workload.title).font(.vx(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                     HStack(spacing: 6) {
                         Text(workload.runner.displayName).foregroundStyle(.secondary)
                         Spacer(minLength: 4)
@@ -154,18 +155,18 @@ private struct PopoverButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: symbol).frame(width: 16).foregroundStyle(hovering ? Color.white : .secondary)
+                Image(systemName: symbol).frame(width: 16).foregroundStyle(.secondary)
                 Text(title)
                 Spacer()
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .background(hovering ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .foregroundStyle(hovering ? Color.white : .primary)
+            .background(hovering ? Theme.emphasized : .clear, in: Capsule())
+            .foregroundStyle(Theme.ink)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .font(.system(size: 13))
+        .font(.vx(size: 13))
         .onHover { hovering = $0 }
     }
 }

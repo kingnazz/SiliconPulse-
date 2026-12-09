@@ -22,6 +22,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/SiliconPulse"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" Resources/Info.plist > "$APP/Contents/Info.plist"
+# Bundled typefaces (Parkinsans, Manrope; SIL OFL), registered through ATSApplicationFontsPath.
+cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 # App icon: Resources/AppIcon.png (1024²) → AppIcon.icns
 if [ -f Resources/AppIcon.png ] && command -v iconutil >/dev/null; then
   ICONSET="$(mktemp -d)/AppIcon.iconset"

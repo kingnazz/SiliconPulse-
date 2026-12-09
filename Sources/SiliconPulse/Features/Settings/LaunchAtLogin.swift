@@ -19,10 +19,10 @@ struct LaunchAtLoginRow: View {
                     Button("Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
                         .buttonStyle(.link)
                 }
-                .font(.system(size: 11))
+                .font(.vx(size: 11))
             }
             if let error {
-                Text(error).font(.system(size: 11)).foregroundStyle(Theme.caution)
+                Text(error).font(.vx(size: 11)).foregroundStyle(Theme.caution)
             }
         }
         .onAppear { status = SMAppService.mainApp.status }

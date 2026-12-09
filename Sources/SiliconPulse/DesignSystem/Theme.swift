@@ -2,49 +2,66 @@ import AppKit
 import SiliconPulseCore
 import SwiftUI
 
-/// Design tokens. Most of the interface is neutral; color is reserved for data series,
-/// the active AI workload, warnings and interaction.
+/// Design tokens, in the Vlyntro style: ink on paper, hairline cards, one coral accent.
+/// Light values are Vlyntro's palette as published; dark values follow Vlyntro's derived dark theme
+/// (ink becomes the surface, paper becomes the text). Color is reserved for data series,
+/// the active AI workload, status and interaction.
 enum Theme {
+    // MARK: Vlyntro palette
+
+    static let paper = hex(light: 0xFAF6F0, dark: 0x1D1D1D)
+    static let card = hex(light: 0xFFFDF9, dark: 0x2A2A2A)
+    /// Vlyntro "sand": the second neutral (sidebar, fills, tracks).
+    static let sand = hex(light: 0xF2ECE2, dark: 0x303030)
+    static let ink = hex(light: 0x2A2A2A, dark: 0xFAF6F0)
+    static let sidebar = hex(light: 0xF2ECE2, dark: 0x171717)
+
+    static let coral = hex(light: 0xE07856, dark: 0xE07856)
+    static let coralInk = hex(light: 0x9A3F22, dark: 0xF0A58C)
+    static let sage = hex(light: 0x6E8A56, dark: 0x8FB374)
+    static let sageInk = hex(light: 0x4D6A39, dark: 0xB5C7A3)
+    static let butter = hex(light: 0xD9A92A, dark: 0xF2C94C)
+    static let butterInk = hex(light: 0x8A5D00, dark: 0xF2C94C)
+    static let sky = hex(light: 0x5F9DBD, dark: 0x8FBCD4)
+    static let skyInk = hex(light: 0x2F6A8A, dark: 0xA9CDE0)
+    static let destructive = hex(light: 0xB54732, dark: 0xF4796B)
+
     // MARK: Resource hues (data series)
 
-    static let cpu = adaptive(light: (0.20, 0.45, 0.93), dark: (0.42, 0.62, 1.00))
-    static let gpu = adaptive(light: (0.53, 0.33, 0.90), dark: (0.68, 0.52, 1.00))
-    static let memory = adaptive(light: (0.10, 0.60, 0.53), dark: (0.30, 0.80, 0.70))
-    static let disk = adaptive(light: (0.87, 0.52, 0.12), dark: (0.98, 0.68, 0.30))
-    static let network = adaptive(light: (0.10, 0.56, 0.82), dark: (0.35, 0.74, 0.98))
-    /// The local-AI accent: a warm magenta that no resource series uses.
-    static let ai = adaptive(light: (0.86, 0.24, 0.52), dark: (1.00, 0.45, 0.66))
+    // Vlyntro has four hues; GPU and network need two more that sit with them, derived here.
+    static let cpu = sky
+    static let gpu = hex(light: 0x8A6AA6, dark: 0xB89CD2)
+    static let memory = sage
+    static let disk = hex(light: 0xC08A1E, dark: 0xF2C94C)
+    static let network = hex(light: 0x3F8C8A, dark: 0x7CC2BE)
+    /// The local-AI accent: Vlyntro's coral, deepened in light mode so text in it stays readable on paper.
+    static let ai = hex(light: 0xC85F3C, dark: 0xF0A58C)
 
     // MARK: Status
 
-    static let good = adaptive(light: (0.16, 0.62, 0.32), dark: (0.36, 0.82, 0.50))
-    static let caution = adaptive(light: (0.86, 0.55, 0.05), dark: (1.00, 0.74, 0.28))
-    static let critical = adaptive(light: (0.86, 0.22, 0.20), dark: (1.00, 0.42, 0.38))
+    static let good = sage
+    static let caution = hex(light: 0xB07D00, dark: 0xF2C94C)
+    static let critical = destructive
     static let muted = Color.secondary
 
     // MARK: Surfaces (three levels)
 
-    /// Level 1: the page itself, slightly lifted from the sidebar.
-    static let page = Color(nsColor: NSColor(name: "SP.page") { appearance in
-        appearance.isDark ? NSColor(white: 0.115, alpha: 1) : NSColor(white: 0.985, alpha: 1)
-    })
-    /// Level 2: a section that groups related content (used sparingly).
-    static let raised = Color(nsColor: NSColor(name: "SP.raised") { appearance in
-        appearance.isDark ? NSColor(white: 1, alpha: 0.045) : NSColor(white: 0, alpha: 0.028)
-    })
+    /// Level 1: the page itself, paper.
+    static let page = paper
+    /// Level 2: a card on the page; always drawn with a hairline.
+    static let raised = card
     /// Level 3: emphasized or interactive surfaces (hover, the active-model hero).
-    static let emphasized = Color(nsColor: NSColor(name: "SP.emphasized") { appearance in
-        appearance.isDark ? NSColor(white: 1, alpha: 0.075) : NSColor(white: 0, alpha: 0.05)
-    })
+    static let emphasized = sand
+    /// Ink (or paper, in dark mode) at 12%, as Vlyntro's border token.
     static let hairline = Color(nsColor: NSColor(name: "SP.hairline") { appearance in
-        appearance.isDark ? NSColor(white: 1, alpha: 0.08) : NSColor(white: 0, alpha: 0.08)
+        appearance.isDark ? Theme.rgb(0xFAF6F0, alpha: 0.12) : Theme.rgb(0x2A2A2A, alpha: 0.12)
     })
     static let grid = Color(nsColor: NSColor(name: "SP.grid") { appearance in
-        appearance.isDark ? NSColor(white: 1, alpha: 0.06) : NSColor(white: 0, alpha: 0.055)
+        appearance.isDark ? Theme.rgb(0xFAF6F0, alpha: 0.07) : Theme.rgb(0x2A2A2A, alpha: 0.07)
     })
     /// Track behind bars and meters.
     static let track = Color(nsColor: NSColor(name: "SP.track") { appearance in
-        appearance.isDark ? NSColor(white: 1, alpha: 0.09) : NSColor(white: 0, alpha: 0.07)
+        appearance.isDark ? Theme.rgb(0xFAF6F0, alpha: 0.10) : Theme.rgb(0x2A2A2A, alpha: 0.08)
     })
 
     // Legacy names kept for the few places that still use them.
@@ -63,10 +80,11 @@ enum Theme {
         static let xxl: CGFloat = 32
     }
 
+    /// Vlyntro shapes: 12 pt controls, 20 pt panels and cards; buttons are capsules.
     enum Radius {
-        static let small: CGFloat = 5
-        static let medium: CGFloat = 8
-        static let large: CGFloat = 12
+        static let small: CGFloat = 6
+        static let medium: CGFloat = 12
+        static let large: CGFloat = 20
     }
 
     static let pagePadding: CGFloat = 28
@@ -75,9 +93,10 @@ enum Theme {
 
     // MARK: Motion
 
+    /// One curve, Vlyntro's ease-vx (0.2, 0.8, 0.2, 1): 150 ms feedback, 240 ms panels.
     enum Motion {
-        static let quick = Animation.easeOut(duration: 0.15)
-        static let standard = Animation.easeInOut(duration: 0.25)
+        static let quick = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.15)
+        static let standard = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.24)
         /// Period of the live-inference pulse.
         static let pulsePeriod: CFTimeInterval = 1.8
     }
@@ -115,11 +134,17 @@ enum Theme {
         fraction >= 0.9 ? critical : (fraction >= 0.75 ? caution : base)
     }
 
-    private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+    private static func hex(light: UInt32, dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
-            let c = appearance.isDark ? dark : light
-            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
+            Theme.rgb(appearance.isDark ? dark : light)
         })
+    }
+
+    fileprivate static func rgb(_ value: UInt32, alpha: CGFloat = 1) -> NSColor {
+        NSColor(srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
+                green: CGFloat((value >> 8) & 0xFF) / 255,
+                blue: CGFloat(value & 0xFF) / 255,
+                alpha: alpha)
     }
 }
 
@@ -127,27 +152,60 @@ extension NSAppearance {
     var isDark: Bool { bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
 }
 
-/// Type scale. SF Pro via system fonts; changing numbers use monospaced digits.
+/// Vlyntro typefaces, bundled in Contents/Resources/Fonts (SIL OFL): Parkinsans for page titles,
+/// Manrope for everything a person reads or operates. Falls back to the system font when they are
+/// not installed (for example under `swift run`, which has no bundle).
+enum VXFont {
+    private static let available: Bool = NSFont(name: "Manrope-Medium", size: 12) != nil
+
+    /// Manrope, one step heavier than the requested system weight, as Vlyntro sets body text at 500.
+    static func text(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+        guard available else { return .system(size: size, weight: weight) }
+        let face: String
+        switch weight {
+        case .bold, .heavy, .black: face = "Manrope-Bold"
+        case .semibold, .medium: face = "Manrope-SemiBold"
+        default: face = "Manrope-Medium"
+        }
+        return .custom(face, fixedSize: size)
+    }
+
+    /// Parkinsans for titles.
+    static func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        guard available, NSFont(name: "Parkinsans-Bold", size: size) != nil else { return .system(size: size, weight: weight) }
+        return .custom(weight == .semibold ? "Parkinsans-SemiBold" : "Parkinsans-Bold", fixedSize: size)
+    }
+}
+
 extension Font {
-    static let pageTitle = Font.system(size: 22, weight: .semibold)
-    static let heroTitle = Font.system(size: 24, weight: .semibold)
-    static let heroMetric = Font.system(size: 34, weight: .semibold).monospacedDigit()
-    static let metricLarge = Font.system(size: 28, weight: .semibold).monospacedDigit()
-    static let metric = Font.system(size: 20, weight: .semibold).monospacedDigit()
-    static let metricSmall = Font.system(size: 15, weight: .semibold).monospacedDigit()
-    static let sectionTitle = Font.system(size: 15, weight: .semibold)
-    static let body13 = Font.system(size: 13)
-    static let label = Font.system(size: 12, weight: .medium)
-    static let meta = Font.system(size: 11)
-    static let metaMedium = Font.system(size: 11, weight: .medium)
-    /// Small caps label, used sparingly (hero "LOCAL AI", popover columns).
-    static let overline = Font.system(size: 10, weight: .semibold)
-    static let numeric = Font.system(size: 12).monospacedDigit()
-    static let numericMedium = Font.system(size: 12, weight: .medium).monospacedDigit()
+    /// Body face at a fixed size; drop-in for `.system(size:weight:)`.
+    static func vx(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        VXFont.text(size, weight)
+    }
+}
+
+/// Type scale. Changing numbers use tabular digits (Manrope has them; Parkinsans does not, so
+/// numbers never use the display face).
+extension Font {
+    static let pageTitle = VXFont.display(24)
+    static let heroTitle = VXFont.display(24)
+    static let heroMetric = Font.vx(size: 34, weight: .bold).monospacedDigit()
+    static let metricLarge = Font.vx(size: 28, weight: .bold).monospacedDigit()
+    static let metric = Font.vx(size: 20, weight: .semibold).monospacedDigit()
+    static let metricSmall = Font.vx(size: 15, weight: .semibold).monospacedDigit()
+    static let sectionTitle = Font.vx(size: 15, weight: .semibold)
+    static let body13 = Font.vx(size: 13)
+    static let label = Font.vx(size: 12, weight: .medium)
+    static let meta = Font.vx(size: 11)
+    static let metaMedium = Font.vx(size: 11, weight: .medium)
+    /// Small label for hero markers and compact column labels (sentence case: Vlyntro uses no all-caps labels).
+    static let overline = Font.vx(size: 11, weight: .semibold)
+    static let numeric = Font.vx(size: 12).monospacedDigit()
+    static let numericMedium = Font.vx(size: 12, weight: .medium).monospacedDigit()
 
     // Legacy names.
     static let metricValue = metricLarge
     static let metricValueLarge = heroMetric
-    static let metricUnit = Font.system(size: 13, weight: .medium)
+    static let metricUnit = Font.vx(size: 13, weight: .medium)
     static let sectionLabel = overline
 }
