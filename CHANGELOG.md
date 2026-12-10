@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-10
+
+- **Opens without a security prompt:** SiliconPulse is now signed with a Developer ID and notarized by Apple, so macOS opens it straight from Applications. You no longer need to click Open Anyway in System Settings › Privacy & Security.
+
 ## 1.1.0 — 2026-12-09
 
 A new look and a lighter footprint in the background.
